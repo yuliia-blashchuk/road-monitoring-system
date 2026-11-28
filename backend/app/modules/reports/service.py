@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import events
 from app.core.access_control import AccessContext, deny
 from app.core.classification import ROLE_LEVELS
-from app.core.enums import ConsentType, DataLevel, PhotoKind, RequestStatus
+from app.core.enums import AccessRole, ConsentType, DataLevel, PhotoKind, RequestStatus
 from app.core.storage import get_storage
 from app.modules.admin import repository as reference
 from app.modules.audit import service as audit
@@ -24,6 +24,8 @@ from app.modules.reports import repository as repo
 from app.modules.reports.models import Photo, Request
 from app.modules.reports.photos import MAX_PHOTOS, CleanPhoto, PhotoError, clean_photo
 from app.modules.reports.schemas import (
+    RedirectIn,
+    RedirectOut,
     ReportCreatedOut,
     ReportCreateForm,
     ReportHistoryOut,
@@ -365,4 +367,111 @@ async def report_history(
     ]
     return ReportHistoryOut(
         id=request.id, number=request.number, status=request.status, items=items
+    )
+
+
+
+
+# ---------- перенаправлення іншій службі (KAN-120) ----------
+
+# Перенаправити можна, поки служба ще не почала роботи (UC-02, A1).
+REDIRECT_STATUSES = frozenset({RequestStatus.NEW, RequestStatus.ACCEPTED})
+REDIRECT_ROLES = frozenset({AccessRole.DISPATCHER, AccessRole.POLICE})
+
+
+async def redirect_report(
+    session: AsyncSession, ctx: AccessContext, request_id: int, data: RedirectIn
+) -> RedirectOut:
+    """Передає заявку іншій активній службі. Статус не змінюється, у таймлайн і
+    AuditLog пишеться REPORT_REDIRECTED, нова служба й автор отримують сповіщення.
+
+    Порядок перевірок: заявка існує (404) -> роль служби (403) -> заявка своєї
+    служби (403) -> статус «Нова» або «Прийнята» (409) -> коментар і служба (422).
+    """
+    request = await repo.get_for_update(session, request_id)
+    if request is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Заявку не знайдено")
+
+    # Політика report.change_status є і в підрядника (scope own), але
+    # перенаправляє лише працівник служби (табл. 14).
+    if ctx.role not in REDIRECT_ROLES:
+        exc = await deny(
+            ctx.user,
+            ctx.role,
+            ctx.resource,
+            ctx.action,
+            ctx.endpoint,
+            reason="redirect:not_service",
+            entity_id=request.id,
+        )
+        exc.detail = "Перенаправити заявку може лише працівник служби"
+        raise exc
+    # Лише основна служба заявки: служба-копія не вирішує, чия це зона.
+    await ctx.ensure_target(entity_id=request.id, service_ids=[request.service_id])
+
+    if request.status not in REDIRECT_STATUSES:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Перенаправити можна лише заявку зі статусом «Нова» або «Прийнята»",
+        )
+    if not data.comment:
+        raise field_error("comment", "Вкажіть коментар: чому заявку передано іншій службі")
+
+    target = await reference.get_service(session, data.service_id)
+    if target is None or not target.is_active:
+        raise field_error("service_id", "Службу не знайдено")
+    if target.id == request.service_id:
+        raise field_error("service_id", "Заявка вже належить цій службі")
+
+    old_service = await reference.get_service(session, request.service_id)
+    old_service_id = request.service_id
+    request.service_id = target.id
+    # Якщо заявку передали службі-копії, вона стає основною, а копія не потрібна.
+    if request.copy_service_id == target.id:
+        request.copy_service_id = None
+
+    old_name = old_service.name if old_service else None
+    await repo.add_status(
+        session,
+        request,
+        request.status,
+        request.status,
+        ctx.user.id,
+        f"Заявку передано службі «{target.name}». {data.comment}",
+    )
+    audit.record(
+        session,
+        "REPORT_REDIRECTED",
+        actor_id=ctx.user.id,
+        actor_role=ctx.role.value,
+        entity_type="request",
+        entity_id=request.id,
+        old_value={"service_id": old_service_id, "service": old_name},
+        new_value={
+            "service_id": target.id,
+            "service": target.name,
+            "number": request.number,
+            "comment": data.comment,
+        },
+    )
+    await session.commit()
+
+    await events.publish(
+        events.ReportRedirected(
+            request_id=request.id,
+            number=request.number,
+            author_id=request.author_id,
+            changed_by=ctx.user.id,
+            from_service_id=old_service_id,
+            to_service_id=target.id,
+            comment=data.comment,
+        )
+    )
+
+    return RedirectOut(
+        id=request.id,
+        number=request.number,
+        status=request.status,
+        previous_service=old_name,
+        service=target.name,
     )
