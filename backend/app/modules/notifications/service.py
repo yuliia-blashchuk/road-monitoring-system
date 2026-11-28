@@ -61,5 +61,56 @@ async def on_status_changed(event: events.StatusChanged) -> None:
                 log.exception("Не вдалося надіслати лист користувачу %s", user.id)
 
 
+REPORT_REDIRECTED = "REPORT_REDIRECTED"
+
+
+async def on_report_redirected(event: events.ReportRedirected) -> None:
+    """Заявку передано іншій службі (UC-02, A1): автор бачить нову службу, а
+    працівники нової служби - що до них надійшла заявка."""
+    async with SessionLocal() as session:
+        new_service = await repo.service_name(session, event.to_service_id)
+        old_service = await repo.service_name(session, event.from_service_id)
+
+        drivers = await repo.recipients(
+            session, event.request_id, event.author_id, event.changed_by
+        )
+        driver_message = (
+            f"Заявку №{event.number} передано службі «{new_service}». "
+            f"Коментар: {event.comment.rstrip('.')}."
+        )
+        staff = [
+            u
+            for u in await repo.service_staff(session, event.to_service_id)
+            if u.id != event.changed_by
+        ]
+        staff_message = (
+            f"До вашої служби надійшла заявка №{event.number}"
+            + (f" від служби «{old_service}»" if old_service else "")
+            + f". Коментар: {event.comment.rstrip('.')}."
+        )
+
+        await repo.add_many(
+            session, [u.id for u in drivers], event.request_id, REPORT_REDIRECTED, driver_message
+        )
+        await repo.add_many(
+            session, [u.id for u in staff], event.request_id, REPORT_REDIRECTED, staff_message
+        )
+        await session.commit()
+
+        # Email - лише водіям зі згодою (як і для зміни статусу).
+        for user in drivers:
+            if not await users_service.has_consent(session, user, ConsentType.EMAIL_NOTIFICATIONS):
+                continue
+            try:
+                await mailer.send_email(
+                    user.email,
+                    f"RoadMap: заявку №{event.number} передано іншій службі",
+                    driver_message,
+                )
+            except Exception:
+                log.exception("Не вдалося надіслати лист користувачу %s", user.id)
+
+
 # Підписка спрацьовує, коли застосунок імпортує модуль сповіщень (через router.py).
 events.subscribe(events.StatusChanged, on_status_changed)
+events.subscribe(events.ReportRedirected, on_report_redirected)

@@ -90,3 +90,15 @@ async def mark_all_read(session: AsyncSession, user_id: int) -> int:
         .values(is_read=True)
     )
     return result.rowcount or 0
+
+
+
+async def service_staff(session: AsyncSession, service_id: int) -> list[User]:
+    """Активні працівники служби (диспетчери, оператори) - кому сповіщати про
+    передану заявку (UC-02, A1)."""
+    rows = await session.scalars(
+        select(User)
+        .where(User.service_id == service_id, User.is_active.is_(True))
+        .order_by(User.id)
+    )
+    return list(rows)
