@@ -435,3 +435,32 @@ export function grantConsent(type: ConsentType): Promise<ConsentStatus[]> {
 export function revokeConsent(type: ConsentType): Promise<ConsentStatus[]> {
   return request<ConsentStatus[]>(`/consents/me/${type}`, { method: 'DELETE' })
 }
+
+
+// ---------- Data Governance ----------
+
+// GET /consents/stats - знеособлена статистика згод
+export type ConsentStats = {
+  type: ConsentType
+  required: boolean
+  active: number
+  revoked: number
+  outdated: number
+}
+
+export function getConsentStats(): Promise<ConsentStats[]> {
+  return request<ConsentStats[]>('/consents/stats')
+}
+
+// GET /admin/access-policies - матриця доступу (табл. 14)
+export type AccessPolicy = {
+  role: string
+  resource: string
+  action: string
+  scope: 'own' | 'service' | 'all' | 'public'
+  log_access: boolean
+}
+
+export function getAccessPolicies(): Promise<AccessPolicy[]> {
+  return request<AccessPolicy[]>('/admin/access-policies')
+}
