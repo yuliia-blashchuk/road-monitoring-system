@@ -3,7 +3,15 @@ import { Link } from 'react-router'
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet'
 
 import type { RoadEventStatus } from '../data/mapEvents'
-import { changeStatus, getQueue, type Priority, type QueueItem } from '../services/roadmapApi'
+import {
+  changeStatus,
+  getQueue,
+  getServices,
+  redirectReport,
+  type Priority,
+  type QueueItem,
+  type ServiceInfo,
+} from '../services/roadmapApi'
 
 import 'leaflet/dist/leaflet.css'
 import './ServiceDashboardPage.css'
@@ -76,6 +84,11 @@ function ServiceDashboardPage() {
   const [deadline, setDeadline] = useState('')
   const [rejectReason, setRejectReason] = useState('')
   const [showRejectForm, setShowRejectForm] = useState(false)
+  // Перенаправлення іншій службі (UC-02, A1)
+  const [services, setServices] = useState<ServiceInfo[]>([])
+  const [showRedirectForm, setShowRedirectForm] = useState(false)
+  const [redirectServiceId, setRedirectServiceId] = useState('')
+  const [redirectComment, setRedirectComment] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -102,6 +115,13 @@ function ServiceDashboardPage() {
       cancelled = true
     }
   }, [reloadKey])
+
+  // Довідник служб для перенаправлення (GET /services)
+  useEffect(() => {
+    getServices()
+      .then(setServices)
+      .catch(() => undefined)
+  }, [])
 
   // Типи проблем, які є в черзі служби
   const typeOptions = useMemo(() => {
@@ -145,6 +165,9 @@ function ServiceDashboardPage() {
   function clearForm() {
     setShowRejectForm(false)
     setRejectReason('')
+    setShowRedirectForm(false)
+    setRedirectServiceId('')
+    setRedirectComment('')
     setComment('')
     setDeadline('')
     setError('')
@@ -195,6 +218,42 @@ function ServiceDashboardPage() {
     }
   }
 
+  // Перенаправлення (POST /reports/{id}/redirect): статус не змінюється,
+  // заявка переходить у чергу іншої служби, водій бачить нову службу
+  async function submitRedirect() {
+    if (!selectedReport) return
+
+    if (!redirectServiceId) {
+      setError('Оберіть службу, якій передати заявку.')
+      return
+    }
+    if (!redirectComment.trim()) {
+      setError('Вкажіть коментар: чому заявку передано іншій службі.')
+      return
+    }
+
+    setSaving(true)
+    setError('')
+    setMessage('')
+    try {
+      const result = await redirectReport(selectedReport.id, {
+        service_id: Number(redirectServiceId),
+        comment: redirectComment.trim(),
+      })
+      clearForm()
+      setSelectedId(null)
+      setMessage(
+        `Заявку №${result.number} передано службі «${result.service}». ` +
+          'Вона зникла з вашої черги, водій отримав сповіщення.',
+      )
+      setReloadKey((key) => key + 1)
+    } catch (reason) {
+      setError((reason as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const openReports = reports.filter((report) => !['resolved', 'rejected'].includes(report.status))
   const total = openReports.length
   const newCount = openReports.filter((report) => report.status === 'new').length
@@ -208,6 +267,12 @@ function ServiceDashboardPage() {
   const criticalCount = openReports.filter((report) => report.priority === 'critical').length
 
   const nextStatuses = selectedReport?.next_statuses ?? []
+  // Перенаправляє лише основна служба, поки роботи не почались
+  const canRedirect =
+    !!selectedReport &&
+    ['new', 'accepted'].includes(selectedReport.status) &&
+    !selectedReport.is_copy
+  const redirectTargets = services.filter((service) => service.name !== selectedReport?.service)
   const canSetDeadline = nextStatuses.includes('accepted') || nextStatuses.includes('in_progress')
 
   return (
@@ -473,7 +538,7 @@ function ServiceDashboardPage() {
 
             <h3>Опрацювання заявки</h3>
 
-            {nextStatuses.length > 0 && !showRejectForm && (
+            {nextStatuses.length > 0 && !showRejectForm && !showRedirectForm && (
               <div className="rm-service-reject-form">
                 <label htmlFor="service-comment">Коментар для водія (необов'язково)</label>
                 <textarea
@@ -514,7 +579,20 @@ function ServiceDashboardPage() {
                   </button>
                 ))}
 
-              {nextStatuses.includes('rejected') && !showRejectForm && (
+              {canRedirect && !showRedirectForm && !showRejectForm && (
+                <button
+                  type="button"
+                  className="rm-service-reset"
+                  onClick={() => {
+                    setShowRedirectForm(true)
+                    setError('')
+                  }}
+                >
+                  Перенаправити іншій службі
+                </button>
+              )}
+
+              {nextStatuses.includes('rejected') && !showRejectForm && !showRedirectForm && (
                 <button
                   type="button"
                   className="rm-service-danger"
@@ -527,6 +605,66 @@ function ServiceDashboardPage() {
                 </button>
               )}
             </div>
+
+            {showRedirectForm && (
+              <div
+                className="rm-service-reject-form"
+                style={{ borderColor: '#cce7f8', background: '#f5fbff' }}
+              >
+                <label htmlFor="service-redirect-target">Нова служба *</label>
+                <select
+                  id="service-redirect-target"
+                  value={redirectServiceId}
+                  onChange={(event) => setRedirectServiceId(event.target.value)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    maxWidth: 420,
+                    minHeight: 42,
+                    marginBottom: 13,
+                    padding: '9px 12px',
+                    border: '1px solid #c9e4f6',
+                    borderRadius: 9,
+                    background: '#ffffff',
+                    color: '#264e6d',
+                    font: 'inherit',
+                    fontSize: 13,
+                  }}
+                >
+                  <option value="">— оберіть службу —</option>
+                  {redirectTargets.map((service) => (
+                    <option key={service.id} value={service.id}>
+                      {service.name}
+                    </option>
+                  ))}
+                </select>
+
+                <label htmlFor="service-redirect-comment">Коментар *</label>
+                <textarea
+                  id="service-redirect-comment"
+                  rows={2}
+                  maxLength={300}
+                  value={redirectComment}
+                  onChange={(event) => setRedirectComment(event.target.value)}
+                  placeholder="Наприклад: зона іншої служби"
+                />
+
+                <div className="rm-service-actions">
+                  <button
+                    type="button"
+                    className="rm-service-primary"
+                    onClick={submitRedirect}
+                    disabled={saving}
+                  >
+                    {saving ? 'Збереження…' : 'Підтвердити перенаправлення'}
+                  </button>
+
+                  <button type="button" className="rm-service-reset" onClick={clearForm}>
+                    Скасувати
+                  </button>
+                </div>
+              </div>
+            )}
 
             {showRejectForm && (
               <div className="rm-service-reject-form">
