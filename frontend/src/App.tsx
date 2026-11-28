@@ -20,6 +20,8 @@ import ReportDetailsPage from './pages/ReportDetailsPage'
 import MyReportsPage from './pages/MyReportsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
+import ProfilePage from './pages/ProfilePage'
+import GovernancePage from './pages/GovernancePage'
 import ServiceDashboardPage from './pages/ServiceDashboardPage'
 import ContractorDashboardPage from './pages/ContractorDashboardPage'
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
@@ -940,18 +942,8 @@ function ProtectedPage({
     </section>
   )
 }
-function Placeholder({ text }: { text: string }) {
-  return <p>{text}</p>
-}
-// KAN-67 — вхід до журналу аудиту з кабінетів адміністратора і Data Governance
-function AuditLink({ text }: { text: string }) {
-  return (
-    <p>
-      {text} <Link to="/audit">Журнал аудиту</Link> — хто, коли й які дані
-      передав, отримав або змінив.
-    </p>
-  )
-}
+
+
 const ALL_ROLES = [
   'driver',
   'operator',
@@ -1012,9 +1004,7 @@ function App() {
                 allowedRoles={ALL_ROLES}
                 title="Профіль"
               >
-                <Placeholder
-                  text="Детальні налаштування профілю з'являться в наступних завданнях."
-                />
+                <ProfilePage />
               </ProtectedPage>
             }
           />
@@ -1089,7 +1079,7 @@ function App() {
                 allowedRoles={['data_governance']}
                 title="Data Governance"
               >
-                <AuditLink text="Інструменти контролю даних:" />
+                <GovernancePage />
               </ProtectedPage>
             }
           />
@@ -1116,3 +1106,5 @@ function App() {
   )
 }
 export default App
+
+

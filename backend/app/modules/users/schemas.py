@@ -56,6 +56,8 @@ class UserOut(BaseModel):
     role: str
     service_id: int | None
     contractor_id: int | None
+    service_name: str | None = Field(None, description="Назва служби працівника")
+    contractor_name: str | None = Field(None, description="Назва фірми підрядника")
     consents: list[ConsentOut]
 
 

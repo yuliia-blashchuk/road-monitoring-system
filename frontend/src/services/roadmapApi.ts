@@ -383,3 +383,84 @@ export function confirmReport(
 ): Promise<{ request_id: number; confirmations_count: number; priority_raised: boolean }> {
   return request(`/reports/${id}/confirm`, { method: 'POST' })
 }
+
+
+// ---------- профіль і «Мої згоди» ----------
+
+export type ConsentType =
+  | 'terms'
+  | 'personal_data'
+  | 'media_sharing'
+  | 'contact'
+  | 'email_notifications'
+
+// GET /auth/me - профіль поточного користувача
+export type Profile = {
+  id: number
+  email: string
+  full_name: string
+  phone: string | null
+  role: string
+  service_id: number | null
+  contractor_id: number | null
+  service_name: string | null
+  contractor_name: string | null
+}
+
+export function getProfile(): Promise<Profile> {
+  return request<Profile>('/auth/me')
+}
+
+// GET /consents/me - стан кожної з п'яти згод водія
+export type ConsentStatus = {
+  type: ConsentType
+  required: boolean
+  active: boolean
+  outdated: boolean
+  version: string | null
+  accepted_at: string | null
+  revoked_at: string | null
+}
+
+export function getMyConsents(): Promise<ConsentStatus[]> {
+  return request<ConsentStatus[]>('/consents/me')
+}
+
+// PUT /consents/me/{type} - надати згоду; відповідь - оновлений список
+export function grantConsent(type: ConsentType): Promise<ConsentStatus[]> {
+  return request<ConsentStatus[]>(`/consents/me/${type}`, { method: 'PUT' })
+}
+
+// DELETE /consents/me/{type} - відкликати необов'язкову згоду
+export function revokeConsent(type: ConsentType): Promise<ConsentStatus[]> {
+  return request<ConsentStatus[]>(`/consents/me/${type}`, { method: 'DELETE' })
+}
+
+
+// ---------- Data Governance ----------
+
+// GET /consents/stats - знеособлена статистика згод
+export type ConsentStats = {
+  type: ConsentType
+  required: boolean
+  active: number
+  revoked: number
+  outdated: number
+}
+
+export function getConsentStats(): Promise<ConsentStats[]> {
+  return request<ConsentStats[]>('/consents/stats')
+}
+
+// GET /admin/access-policies - матриця доступу (табл. 14)
+export type AccessPolicy = {
+  role: string
+  resource: string
+  action: string
+  scope: 'own' | 'service' | 'all' | 'public'
+  log_access: boolean
+}
+
+export function getAccessPolicies(): Promise<AccessPolicy[]> {
+  return request<AccessPolicy[]>('/admin/access-policies')
+}
