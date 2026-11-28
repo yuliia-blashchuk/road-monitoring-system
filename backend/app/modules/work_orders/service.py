@@ -81,7 +81,7 @@ async def assign(
     }
     request.contractor_id = contractor.id
     request.deadline = data.deadline
-        # Призначення підрядника означає, що заявка потребує підрядника (UC-04).
+    # Призначення підрядника означає, що заявка потребує підрядника (UC-04).
     request.needs_contractor = True
     audit.record(
         session,
@@ -271,8 +271,6 @@ def _submit(session: AsyncSession, request: Request, ctx: AccessContext) -> None
     if not check.ok:
         raise HTTPException(status.HTTP_409_CONFLICT, check.message)
     request.status = RequestStatus.DONE
-
-
 
 
 # ---------- список «Очікує підрядника» (KAN-122) ----------

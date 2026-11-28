@@ -67,8 +67,6 @@ async def count_photos(session: AsyncSession, request_id: int, kind: PhotoKind) 
     )
 
 
-
-
 # Від критичних до низьких, потім найстаріші - як у черзі служби.
 _PRIORITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
 

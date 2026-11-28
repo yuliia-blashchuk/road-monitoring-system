@@ -77,6 +77,7 @@ async def list_pending_work(
     ще не призначено (UC-04, передумова; KAN-122). Спершу критичні, потім найстаріші."""
     return await service.list_pending(session, limit, offset)
 
+
 @router.post(
     "/{request_id}/progress",
     response_model=ProgressOut,

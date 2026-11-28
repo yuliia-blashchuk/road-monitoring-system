@@ -1,6 +1,7 @@
 """Pydantic-схеми: що API приймає і що віддає."""
 
 from datetime import date, datetime
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.enums import Priority, RequestStatus
@@ -51,8 +52,6 @@ class ProgressOut(BaseModel):
     photos_added: int
     act_attached: bool
     submitted: bool = Field(description="true - при 100 % роботи здано, статус «Виконана»")
-
-
 
 
 class PendingWorkOut(BaseModel):

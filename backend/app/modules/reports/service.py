@@ -215,11 +215,8 @@ def _check_status_fields(data: StatusChangeIn) -> None:
             )
         if data.deadline < datetime.now(UTC).date():
             raise field_error("deadline", "Строк не може бути в минулому")
-
-
-
-        if data.needs_contractor is not None and data.status != RequestStatus.ACCEPTED:
-            raise field_error("needs_contractor", "Спосіб усунення обирають під час прийняття заявки")
+    if data.needs_contractor is not None and data.status != RequestStatus.ACCEPTED:
+        raise field_error("needs_contractor", "Спосіб усунення обирають під час прийняття заявки")
 
 
 def _history_comment(data: StatusChangeIn) -> str | None:
