@@ -66,7 +66,6 @@ async def active_contractors(session: AsyncSession) -> list[Contractor]:
     return list(rows)
 
 
-
 async def get_service(session: AsyncSession, service_id: int | None) -> Service | None:
     if service_id is None:
         return None

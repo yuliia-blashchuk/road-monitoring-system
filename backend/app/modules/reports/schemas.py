@@ -140,8 +140,6 @@ class ReportHistoryOut(BaseModel):
     items: list[StatusHistoryItem]
 
 
-
-
 class RedirectIn(BaseModel):
     """Перенаправлення заявки іншій службі (UC-02, A1; БП-3)."""
 

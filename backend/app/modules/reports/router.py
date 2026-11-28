@@ -96,8 +96,6 @@ async def report_history(
     return await service.report_history(session, ctx, request_id)
 
 
-
-
 @router.post(
     "/{request_id}/redirect",
     response_model=RedirectOut,

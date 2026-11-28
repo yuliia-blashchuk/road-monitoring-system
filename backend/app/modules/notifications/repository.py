@@ -92,7 +92,6 @@ async def mark_all_read(session: AsyncSession, user_id: int) -> int:
     return result.rowcount or 0
 
 
-
 async def service_staff(session: AsyncSession, service_id: int) -> list[User]:
     """Активні працівники служби (диспетчери, оператори) - кому сповіщати про
     передану заявку (UC-02, A1)."""

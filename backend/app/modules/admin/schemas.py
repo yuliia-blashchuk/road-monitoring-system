@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.enums import AccessScope, Priority, ServiceKind
 
+
 class ProblemTypeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -47,8 +48,6 @@ class ContractorOut(BaseModel):
 
     id: int
     name: str
-
-
 
 
 class ServiceOut(BaseModel):

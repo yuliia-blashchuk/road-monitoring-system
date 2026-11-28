@@ -47,7 +47,7 @@ class ReportRedirected:
     to_service_id: int
     comment: str
 
-    
+
 Handler = Callable[[Any], Awaitable[None]]
 _handlers: dict[type, list[Handler]] = defaultdict(list)
 

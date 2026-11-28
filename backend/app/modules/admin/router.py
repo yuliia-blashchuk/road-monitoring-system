@@ -84,7 +84,6 @@ async def list_contractors(session: SessionDep, _: AssignWork) -> list:
     return await repo.active_contractors(session)
 
 
-
 @public_router.get(
     "/services", response_model=list[ServiceOut], summary="Активні служби (публічно)"
 )
