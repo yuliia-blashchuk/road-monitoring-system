@@ -64,6 +64,8 @@ class Request(CreatedAtMixin, Base):
     confirmations_count: Mapped[int] = mapped_column(Integer, server_default="0")
     is_suspicious: Mapped[bool] = mapped_column(Boolean, server_default="false")
     is_reopened: Mapped[bool] = mapped_column(Boolean, server_default="false")
+        # Спосіб усунення (UC-02, крок 3): true - «Потребує підрядника», false - власними силами.
+    needs_contractor: Mapped[bool] = mapped_column(Boolean, server_default="false")
     reject_reason: Mapped[str | None] = mapped_column(Text)
     deadline: Mapped[date | None] = mapped_column(Date)
     progress_percent: Mapped[int | None] = mapped_column(Integer)
