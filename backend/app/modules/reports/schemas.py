@@ -138,3 +138,33 @@ class ReportHistoryOut(BaseModel):
     number: int
     status: RequestStatus
     items: list[StatusHistoryItem]
+
+
+class RedirectIn(BaseModel):
+    """Перенаправлення заявки іншій службі (UC-02, A1; БП-3)."""
+
+    service_id: int = Field(description="Служба, якій передається заявка", examples=[2])
+    comment: str | None = Field(
+        default=None,
+        max_length=COMMENT_MAX,
+        description="Обов'язковий коментар: чому заявку передано іншій службі",
+        examples=["Зона іншої служби"],
+    )
+
+    @field_validator("comment")
+    @classmethod
+    def strip_comment(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = v.strip()
+        return v or None
+
+
+class RedirectOut(BaseModel):
+    """Заявка після перенаправлення: статус не змінюється."""
+
+    id: int
+    number: int
+    status: RequestStatus
+    previous_service: str | None
+    service: str

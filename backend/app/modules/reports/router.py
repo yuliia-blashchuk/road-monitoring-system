@@ -9,6 +9,8 @@ from app.core.openapi import consent_or_access_denied, errors
 from app.modules.reports import service
 from app.modules.reports.photos import MAX_PHOTO_BYTES
 from app.modules.reports.schemas import (
+    RedirectIn,
+    RedirectOut,
     ReportCreatedOut,
     ReportCreateForm,
     ReportHistoryOut,
@@ -92,3 +94,23 @@ async def report_history(
     """Усі зміни статусу від створення заявки: з якого, на який, коментар, час.
     Водій бачить таймлайн своїх заявок без даних про те, хто з працівників змінив статус."""
     return await service.report_history(session, ctx, request_id)
+
+
+@router.post(
+    "/{request_id}/redirect",
+    response_model=RedirectOut,
+    summary="Перенаправити заявку іншій службі (служба)",
+    responses={
+        403: {"description": "Роль не служба або заявка іншої служби"},
+        404: {"description": "Заявку не знайдено"},
+        409: {"description": "Заявка не в статусі «Нова» або «Прийнята»"},
+        422: {"description": "Немає коментаря, служба не існує або це та сама служба"},
+    },
+)
+async def redirect_report(
+    request_id: int, data: RedirectIn, session: SessionDep, ctx: ChangeStatus
+) -> RedirectOut:
+    """UC-02, A1: «Не наша зона». Заявка переходить до іншої активної служби з
+    обов'язковим коментарем (БП-3); статус не змінюється. Запис у таймлайні й
+    журналі аудиту (REPORT_REDIRECTED), сповіщення новій службі й автору."""
+    return await service.redirect_report(session, ctx, request_id, data)

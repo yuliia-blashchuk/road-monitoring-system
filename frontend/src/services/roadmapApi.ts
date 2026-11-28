@@ -464,3 +464,29 @@ export type AccessPolicy = {
 export function getAccessPolicies(): Promise<AccessPolicy[]> {
   return request<AccessPolicy[]>('/admin/access-policies')
 }
+
+
+// ---------- перенаправлення іншій службі (KAN-120) ----------
+
+// GET /services - активні служби (публічний довідник)
+export type ServiceInfo = {
+  id: number
+  name: string
+  kind: 'communal' | 'police'
+}
+
+export function getServices(): Promise<ServiceInfo[]> {
+  return request<ServiceInfo[]>('/services', {}, false)
+}
+
+// POST /reports/{id}/redirect - передати заявку іншій службі; коментар обов'язковий
+export function redirectReport(
+  id: number,
+  data: { service_id: number; comment: string },
+): Promise<{ id: number; number: number; status: RoadEventStatus; service: string }> {
+  return request(`/reports/${id}/redirect`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}

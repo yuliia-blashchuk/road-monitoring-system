@@ -64,3 +64,16 @@ async def active_contractors(session: AsyncSession) -> list[Contractor]:
         select(Contractor).where(Contractor.is_active).order_by(Contractor.name)
     )
     return list(rows)
+
+
+async def get_service(session: AsyncSession, service_id: int | None) -> Service | None:
+    if service_id is None:
+        return None
+    return await session.get(Service, service_id)
+
+
+async def active_services(session: AsyncSession) -> list[Service]:
+    rows = await session.scalars(
+        select(Service).where(Service.is_active).order_by(Service.kind, Service.name)
+    )
+    return list(rows)

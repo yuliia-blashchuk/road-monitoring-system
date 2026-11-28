@@ -35,6 +35,19 @@ class StatusChanged:
     deadline: date | None = None
 
 
+@dataclass(frozen=True)
+class ReportRedirected:
+    """Заявку передано іншій службі (UC-02, A1). Публікує модуль заявок."""
+
+    request_id: int
+    number: int
+    author_id: int | None
+    changed_by: int
+    from_service_id: int | None
+    to_service_id: int
+    comment: str
+
+
 Handler = Callable[[Any], Awaitable[None]]
 _handlers: dict[type, list[Handler]] = defaultdict(list)
 
