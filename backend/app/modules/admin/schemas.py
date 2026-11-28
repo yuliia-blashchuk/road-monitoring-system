@@ -2,8 +2,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.core.enums import AccessScope, Priority
-
+from app.core.enums import AccessScope, Priority, ServiceKind
 
 class ProblemTypeOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -48,3 +47,15 @@ class ContractorOut(BaseModel):
 
     id: int
     name: str
+
+
+
+
+class ServiceOut(BaseModel):
+    """Служба для вибору під час перенаправлення: без зони й контактів."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    kind: ServiceKind

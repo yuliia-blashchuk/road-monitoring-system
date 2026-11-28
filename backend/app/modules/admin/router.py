@@ -11,13 +11,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.access_control import AccessContext, require
 from app.core.openapi import errors
 from app.modules.admin import repository as repo
-from app.modules.admin.models import ProblemType
+from app.modules.admin.models import ProblemType, Service
 from app.modules.admin.schemas import (
     AccessPolicyOut,
     ContractorOut,
     ProblemTypeCreate,
     ProblemTypeOut,
     RoutingRuleOut,
+    ServiceOut,
 )
 from app.modules.users.dependencies import SessionDep
 
@@ -81,3 +82,12 @@ async def list_access_policies(session: SessionDep, _: ViewPolicies) -> list:
 async def list_contractors(session: SessionDep, _: AssignWork) -> list:
     """Список для вибору підрядника (UC-04, F-19): лише id і назва."""
     return await repo.active_contractors(session)
+
+
+
+@public_router.get(
+    "/services", response_model=list[ServiceOut], summary="Активні служби (публічно)"
+)
+async def list_services(session: SessionDep) -> list[Service]:
+    """Довідник служб - для вибору служби під час перенаправлення заявки (UC-02, A1)."""
+    return await repo.active_services(session)
