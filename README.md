@@ -247,7 +247,12 @@ await fetch(`${API_URL}/reports`, {
 ```json
 { "status": "accepted", "comment": "Бригада виїде протягом 3 днів", "deadline": "2026-11-25" }
 { "status": "rejected", "reject_reason": "Не підтверджено на місці" }
+{ "status": "accepted", "needs_contractor": true, "deadline": "2026-12-10" }
 ```
+
+**Спосіб усунення (KAN-122, UC-02 крок 3).** Приймаючи заявку, служба обирає: «Власними силами» (`needs_contractor` не вказано або `false` — служба сама веде заявку до «Усунена») або «Потребує підрядника» (`needs_contractor: true` — заявка потрапляє до списку адміністратора `GET /api/v1/work-orders/pending`). Поле приймається лише під час переходу в «Прийнята», інакше **422**.
+
+**Перенаправити іншій службі (KAN-120, UC-02 A1):** `POST /api/v1/reports/{id}/redirect` з `{ "service_id": 3, "comment": "Зона іншої служби" }`. Коментар обов'язковий, статус не змінюється; перенаправляє лише основна служба заявки зі статусом «Нова» або «Прийнята». Список служб: `GET /api/v1/services`.
 
 Відповіді: **200** з новим статусом і `next_statuses` (які кнопки показати далі), **409** — перехід недопустимий, **403** — чужа заявка (інша служба чи інший підрядник) або чужий перехід (наприклад, підрядник ставить «Усунена»), **422** — немає причини відхилення або строк у минулому. Кожна зміна в одній транзакції пише запис у `status_history` і `STATUS_CHANGED` у журнал аудиту; кінцеві статуси заповнюють `closed_at`.
 
@@ -263,7 +268,8 @@ await fetch(`${API_URL}/reports`, {
 | `GET /api/v1/reports/my` | водій | `{ total, limit, offset, items }` — свої заявки (усі статуси) + `comment, service, photos_count, updated_at` |
 | `GET /api/v1/reports/{id}` | автор, служба (зокрема копія), призначений підрядник, адмін | картка: поля карти + `service` і, залежно від ролі, `comment, priority, deadline, progress_percent, reject_reason, copy_service, author` (служба — псевдонім «Заявник #…»), `photos`, `next_statuses` |
 | `GET /api/v1/reports/{id}/photos/{photo_id}` | ті, хто може бачити фото (табл. 14) | сам файл фото або акта |
-| `GET /api/v1/queue` | служба, підрядник, адмін | `{ total, limit, offset, items }` — черга: спершу critical → high → medium → low, усередині старіші раніше; `is_copy` — заявка прийшла службі копією |
+| `GET /api/v1/queue` | служба, підрядник, адмін | `{ total, limit, offset, items }` — черга: спершу critical → high → medium → low, усередині старіші раніше; `is_copy` — заявка прийшла службі копією; `needs_contractor` — обрано «Потребує підрядника» |
+| `GET /api/v1/work-orders/pending` | адмін | список «Очікує підрядника»: `id, number, status, priority, problem_type, address, service, deadline, created_at` — заявки з `needs_contractor`, яким ще не призначено підрядника |
 
 **Фільтри карти:** `?bbox=мін_довгота,мін_широта,макс_довгота,макс_широта` (видима частина карти), `?type=pothole&type=accident`, `?status=accepted`. Усунені й відхилені заявки на карті не показуються (БП-4), підозрілі теж.
 
