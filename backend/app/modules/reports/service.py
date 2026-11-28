@@ -217,6 +217,11 @@ def _check_status_fields(data: StatusChangeIn) -> None:
             raise field_error("deadline", "Строк не може бути в минулому")
 
 
+
+        if data.needs_contractor is not None and data.status != RequestStatus.ACCEPTED:
+            raise field_error("needs_contractor", "Спосіб усунення обирають під час прийняття заявки")
+
+
 def _history_comment(data: StatusChangeIn) -> str | None:
     """Що побачить водій у таймлайні: причину відхилення та/або коментар служби."""
     parts = [p for p in (data.reject_reason, data.comment) if p]
@@ -284,6 +289,9 @@ async def change_status(
         request.reject_reason = data.reject_reason
     if data.deadline is not None:
         request.deadline = data.deadline
+    # UC-02, крок 3: «Власними силами» або «Потребує підрядника» (KAN-122).
+    if target == RequestStatus.ACCEPTED:
+        request.needs_contractor = bool(data.needs_contractor)
     if target in lifecycle.FINAL_STATUSES:
         request.closed_at = datetime.now(UTC)
 
@@ -304,6 +312,9 @@ async def change_status(
             "reject_reason": data.reject_reason,
             "deadline": data.deadline.isoformat() if data.deadline else None,
             "has_comment": data.comment is not None,
+            "needs_contractor": (
+                request.needs_contractor if target == RequestStatus.ACCEPTED else None
+            ),
         },
     )
     await session.commit()

@@ -99,6 +99,9 @@ class QueueItem(MapReport):
     author: str | None = Field(description="Псевдонім автора «Заявник #…»")
     service: str | None
     is_copy: bool = Field(description="true - служба отримала лише копію заявки")
+    needs_contractor: bool = Field(
+        description="true - під час прийняття обрано «Потребує підрядника» (KAN-122)"
+    )
     deadline: date | None
     progress_percent: int | None
     is_suspicious: bool
