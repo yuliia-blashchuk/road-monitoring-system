@@ -1,10 +1,10 @@
 """Запити до БД цього модуля. Інші модулі сюди напряму не звертаються."""
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import AccessScope, PhotoKind, RequestStatus
-from app.modules.admin.models import Contractor, ProblemType
+from app.modules.admin.models import Contractor, ProblemType, Service
 from app.modules.reports.models import Photo, Request
 from app.modules.users.models import User
 
@@ -65,3 +65,33 @@ async def count_photos(session: AsyncSession, request_id: int, kind: PhotoKind) 
         .select_from(Photo)
         .where(Photo.request_id == request_id, Photo.kind == kind)
     )
+
+
+
+
+# Від критичних до низьких, потім найстаріші - як у черзі служби.
+_PRIORITY_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+async def pending_rows(session: AsyncSession, limit: int, offset: int):
+    """Список «Очікує підрядника» (KAN-122): needs_contractor, підрядника немає,
+    роботи ще не завершено."""
+    rank = case(_PRIORITY_RANK, value=cast(Request.priority, String))
+    rows = await session.execute(
+        select(
+            Request,
+            ProblemType.code.label("problem_code"),
+            Service.name.label("service_name"),
+        )
+        .join(ProblemType, ProblemType.id == Request.problem_type_id)
+        .outerjoin(Service, Service.id == Request.service_id)
+        .where(
+            Request.needs_contractor.is_(True),
+            Request.contractor_id.is_(None),
+            Request.status.in_([RequestStatus.ACCEPTED, RequestStatus.IN_PROGRESS]),
+        )
+        .order_by(rank, Request.created_at)
+        .limit(limit)
+        .offset(offset)
+    )
+    return rows.all()
