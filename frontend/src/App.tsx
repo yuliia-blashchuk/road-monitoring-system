@@ -20,6 +20,7 @@ import ReportDetailsPage from './pages/ReportDetailsPage'
 import MyReportsPage from './pages/MyReportsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
+import ProfilePage from './pages/ProfilePage'
 import ServiceDashboardPage from './pages/ServiceDashboardPage'
 import ContractorDashboardPage from './pages/ContractorDashboardPage'
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
@@ -940,9 +941,7 @@ function ProtectedPage({
     </section>
   )
 }
-function Placeholder({ text }: { text: string }) {
-  return <p>{text}</p>
-}
+
 // KAN-67 — вхід до журналу аудиту з кабінетів адміністратора і Data Governance
 function AuditLink({ text }: { text: string }) {
   return (
@@ -1012,9 +1011,7 @@ function App() {
                 allowedRoles={ALL_ROLES}
                 title="Профіль"
               >
-                <Placeholder
-                  text="Детальні налаштування профілю з'являться в наступних завданнях."
-                />
+                <ProfilePage />
               </ProtectedPage>
             }
           />
