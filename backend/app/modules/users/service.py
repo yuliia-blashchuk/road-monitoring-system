@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.enums import REQUIRED_CONSENTS, ConsentType, RoleCode
 from app.core.security import create_access_token, hash_password, verify_password
+from app.modules.admin.models import Contractor
 from app.modules.audit import service as audit
 from app.modules.users import repository as repo
 from app.modules.users.models import User
@@ -97,6 +98,8 @@ async def login(session: AsyncSession, email: str, password: str) -> TokenOut:
 
 async def profile(session: AsyncSession, user: User) -> UserOut:
     consents = await repo.active_consents(session, user.id)
+    # Назви служби й підрядника - щоб профіль показував їх, а не номери
+    contractor = await session.get(Contractor, user.contractor_id) if user.contractor_id else None
     return UserOut(
         id=user.id,
         email=user.email,
@@ -105,6 +108,8 @@ async def profile(session: AsyncSession, user: User) -> UserOut:
         role=user.role.code,
         service_id=user.service_id,
         contractor_id=user.contractor_id,
+        service_name=user.service.name if user.service else None,
+        contractor_name=contractor.name if contractor else None,
         consents=[ConsentOut.model_validate(c) for c in consents],
     )
 
