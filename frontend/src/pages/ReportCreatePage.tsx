@@ -15,6 +15,7 @@ import {
   type ReportCreated,
 } from '../services/roadmapApi'
 import './ReportCreatePage.css'
+import './ReportCreateEmergency.css'
 
 type Point = {
   lat: number
@@ -88,6 +89,7 @@ function ReportCreatePage() {
   const [problemTypes, setProblemTypes] = useState<ProblemType[]>([])
   const [point, setPoint] = useState<Point | null>(null)
   const [problemType, setProblemType] = useState('')
+  const [hasInjured, setHasInjured] = useState<'yes' | 'no' | ''>('')
   const [address, setAddress] = useState('')
   const [comment, setComment] = useState('')
   const [photos, setPhotos] = useState<File[]>([])
@@ -249,6 +251,7 @@ function ReportCreatePage() {
   function resetForm() {
     setPoint(null)
     setProblemType('')
+    setHasInjured('')
     setAddress('')
     setComment('')
     setPhotos([])
@@ -441,6 +444,7 @@ function ReportCreatePage() {
             value={problemType}
             onChange={(event) => {
               setProblemType(event.target.value)
+              setHasInjured('')
               setConfirmMessage('')
             }}
             required
@@ -453,6 +457,67 @@ function ReportCreatePage() {
               </option>
             ))}
           </select>
+
+          {problemType === 'accident' && (
+            <fieldset className="rm-report-accident-section">
+              <legend className="rm-report-accident-question">
+                Є постраждалі?
+              </legend>
+
+              <div className="rm-report-accident-choices">
+                <label
+                  className={`rm-report-accident-choice${hasInjured === 'yes' ? ' is-selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="rm-report-has-injured"
+                    value="yes"
+                    checked={hasInjured === 'yes'}
+                    onChange={() => setHasInjured('yes')}
+                  />
+                  Так
+                </label>
+
+                <label
+                  className={`rm-report-accident-choice${hasInjured === 'no' ? ' is-selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="rm-report-has-injured"
+                    value="no"
+                    checked={hasInjured === 'no'}
+                    onChange={() => setHasInjured('no')}
+                  />
+                  Ні
+                </label>
+              </div>
+
+              {hasInjured === 'yes' && (
+                <div className="rm-report-emergency" role="region" aria-label="Екстрена допомога">
+                  <strong>Потрібна екстрена допомога?</strong>
+                  <p>
+                    Якщо є постраждалі, негайно зверніться до відповідних служб.
+                  </p>
+
+                  <div className="rm-report-emergency-actions">
+                    <a href="tel:102" className="rm-report-emergency-button">
+                      <span aria-hidden="true">☎</span>
+                      Зателефонувати 102 · Поліція
+                    </a>
+                    <a href="tel:103" className="rm-report-emergency-button">
+                      <span aria-hidden="true">☎</span>
+                      Зателефонувати 103 · Швидка допомога
+                    </a>
+                  </div>
+
+                  <p className="rm-report-emergency-note">
+                    RoadMap не замінює екстрені служби. Заявка на сайті не є
+                    викликом поліції або швидкої допомоги.
+                  </p>
+                </div>
+              )}
+            </fieldset>
+          )}
 
           <label
             className="rm-report-label"
