@@ -15,6 +15,7 @@ import {
 } from 'react-router'
 import RoadMapMap from './components/RoadMapMap'
 import ReportCreatePage from './pages/ReportCreatePage'
+import OverviewPage from './pages/OverviewPage'
 
 import ReportDetailsPage from './pages/ReportDetailsPage'
 import MyReportsPage from './pages/MyReportsPage'
@@ -964,7 +965,7 @@ function App() {
           />
           <Route
             path="/overview"
-            element={<MapPage />}
+            element={<OverviewPage />}
           />
           <Route
             path="/login"

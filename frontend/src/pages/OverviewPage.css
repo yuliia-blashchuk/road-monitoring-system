@@ -1,0 +1,227 @@
+
+/* Головна сторінка RoadMap */
+
+.rm-welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Привітальний блок */
+
+.rm-welcome-hero {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  align-items: center;
+  gap: 30px;
+  padding: 42px;
+  background: linear-gradient(115deg, #ffffff 10%, #e5f4ff 100%);
+  border: 1px solid #dcecf7;
+  border-radius: 20px;
+  box-shadow: 0 5px 20px rgba(42, 102, 148, 0.06);
+}
+
+.rm-welcome-eyebrow {
+  display: inline-block;
+  margin-bottom: 15px;
+  padding: 7px 13px;
+  background: #e1f2ff;
+  border-radius: 20px;
+  color: #2588c6;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.rm-welcome-hero h1 {
+  margin: 0 0 17px;
+  color: #16385e;
+  font-size: clamp(27px, 3vw, 38px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.rm-welcome-hero-content > p {
+  max-width: 570px;
+  margin: 0;
+  color: #527c9b;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* Кнопки */
+
+.rm-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 27px;
+}
+
+.rm-welcome-button-primary,
+.rm-welcome-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.rm-welcome-button-primary {
+  background: #2993d2;
+  color: #ffffff;
+}
+
+.rm-welcome-button-primary:hover {
+  background: #187cb9;
+  transform: translateY(-2px);
+}
+
+.rm-welcome-button-secondary {
+  background: #ffffff;
+  border: 1px solid #b9dced;
+  color: #267faf;
+}
+
+.rm-welcome-button-secondary:hover {
+  background: #ecf8ff;
+  transform: translateY(-2px);
+}
+
+/* Декоративний блок */
+
+.rm-welcome-illustration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 230px;
+  padding: 25px;
+  background: linear-gradient(145deg, #d7eeff, #f2faff);
+  border: 1px solid #c6e5f8;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.rm-welcome-map-symbol {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  margin-bottom: 18px;
+  background: #ffffff;
+  border-radius: 25px;
+  box-shadow: 0 8px 25px rgba(42, 144, 208, 0.12);
+  color: #2993d2;
+  font-size: 65px;
+}
+
+.rm-welcome-illustration-title {
+  color: #16385e;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.rm-welcome-illustration-text {
+  margin-top: 8px;
+  color: #6587a3;
+  font-size: 12px;
+}
+
+/* Можливості системи */
+
+.rm-welcome-features .rm-page-title {
+  margin-bottom: 17px;
+}
+
+.rm-welcome-features .rm-page-title h2 {
+  margin: 0 0 5px;
+  color: #16385e;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.rm-welcome-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+
+.rm-welcome-feature-card {
+  min-width: 0;
+  padding: 27px;
+  background: #ffffff;
+  border: 1px solid #dcecf7;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(42, 102, 148, 0.05);
+}
+
+.rm-welcome-feature-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 18px;
+  background: #e4f4ff;
+  border-radius: 12px;
+  color: #2a90d0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.rm-welcome-feature-card h3 {
+  margin: 0 0 11px;
+  color: #16385e;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.rm-welcome-feature-card p {
+  margin: 0;
+  color: #6587a3;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Адаптація для менших екранів */
+
+@media (max-width: 1000px) {
+  .rm-welcome-hero {
+    grid-template-columns: 1fr;
+    padding: 30px;
+  }
+
+  .rm-welcome-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .rm-welcome-illustration {
+    min-height: 180px;
+  }
+}
+
+@media (max-width: 620px) {
+  .rm-welcome-hero {
+    padding: 23px;
+  }
+
+  .rm-welcome-actions {
+    flex-direction: column;
+  }
+
+  .rm-welcome-button-primary,
+  .rm-welcome-button-secondary {
+    width: 100%;
+  }
+
+  .rm-welcome-feature-card {
+    padding: 21px;
+  }
+}
