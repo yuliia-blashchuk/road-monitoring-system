@@ -91,6 +91,14 @@ class StatusChangeIn(BaseModel):
         default=None,
         description="Орієнтовний строк усунення; можна вказати під час прийняття заявки",
     )
+    needs_contractor: bool | None = Field(
+        default=None,
+        description=(
+            "Спосіб усунення під час прийняття (UC-02, крок 3): true - «Потребує підрядника» "
+            "(заявка йде до списку адміністратора «Очікує підрядника»), false або не вказано - "
+            "«Власними силами»"
+        ),
+    )
 
     @field_validator("comment", "reject_reason")
     @classmethod

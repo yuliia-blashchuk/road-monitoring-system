@@ -111,6 +111,7 @@ export type QueueItem = MapReport & {
   author: string | null
   service: string | null
   is_copy: boolean
+  needs_contractor: boolean
   deadline: string | null
   progress_percent: number | null
   is_suspicious: boolean
@@ -137,6 +138,7 @@ export type StatusChange = {
   comment?: string
   reject_reason?: string
   deadline?: string // YYYY-MM-DD
+  needs_contractor?: boolean // лише під час прийняття: «Потребує підрядника»
 }
 
 // GET /work-orders - роботи підрядника
@@ -489,4 +491,23 @@ export function redirectReport(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   })
+}
+
+// ---------- список «Очікує підрядника» (KAN-122) ----------
+
+// GET /work-orders/pending - прийняті з дією «Потребує підрядника», ще без підрядника
+export type PendingWork = {
+  id: number
+  number: number
+  status: RoadEventStatus
+  priority: Priority
+  problem_type: string
+  address: string | null
+  service: string | null
+  deadline: string | null
+  created_at: string
+}
+
+export function getPendingWork(limit = 100): Promise<PendingWork[]> {
+  return request<PendingWork[]>(`/work-orders/pending${query({ limit })}`)
 }

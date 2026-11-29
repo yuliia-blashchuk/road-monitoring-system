@@ -22,6 +22,7 @@ from app.modules.reports.photos import MAX_PHOTOS, CleanPhoto, PhotoError, clean
 from app.modules.reports.service import field_error
 from app.modules.work_orders import repository as repo
 from app.modules.work_orders.schemas import (
+    PendingWorkOut,
     ProgressOut,
     WorkOrderAssignIn,
     WorkOrderOut,
@@ -80,6 +81,8 @@ async def assign(
     }
     request.contractor_id = contractor.id
     request.deadline = data.deadline
+    # Призначення підрядника означає, що заявка потребує підрядника (UC-04).
+    request.needs_contractor = True
     audit.record(
         session,
         "WORK_ASSIGNED",
@@ -268,3 +271,24 @@ def _submit(session: AsyncSession, request: Request, ctx: AccessContext) -> None
     if not check.ok:
         raise HTTPException(status.HTTP_409_CONFLICT, check.message)
     request.status = RequestStatus.DONE
+
+
+# ---------- список «Очікує підрядника» (KAN-122) ----------
+
+
+async def list_pending(session: AsyncSession, limit: int, offset: int) -> list[PendingWorkOut]:
+    """Заявки, які служба прийняла з дією «Потребує підрядника» і які ще без підрядника."""
+    return [
+        PendingWorkOut(
+            id=request.id,
+            number=request.number,
+            status=request.status,
+            priority=request.priority,
+            problem_type=problem_code,
+            address=request.address,
+            service=service_name,
+            deadline=request.deadline,
+            created_at=request.created_at,
+        )
+        for request, problem_code, service_name in await repo.pending_rows(session, limit, offset)
+    ]

@@ -5,6 +5,7 @@ import type { RoadEventStatus } from '../data/mapEvents'
 import {
   assignContractor,
   getContractors,
+  getPendingWork,
   getQueue,
   getWorkOrders,
   type Contractor,
@@ -81,6 +82,8 @@ function todayIso(): string {
 function AdminDashboardPage() {
   const [reports, setReports] = useState<QueueItem[]>([])
   const [works, setWorks] = useState<WorkOrder[]>([])
+  // Список «Очікує підрядника» (GET /work-orders/pending, KAN-122)
+  const [pendingIds, setPendingIds] = useState<Set<number>>(new Set())
   const [contractors, setContractors] = useState<Contractor[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -110,12 +113,16 @@ function AdminDashboardPage() {
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getQueue(ALL_STATUSES, 100), getWorkOrders(undefined, 100)])
-      .then(([page, orders]) => {
+ Promise.all([
+      getQueue(ALL_STATUSES, 100),
+      getWorkOrders(undefined, 100),
+      getPendingWork(100),
+    ])
+      .then(([page, orders, pending]) => {
         if (!cancelled) {
           setReports(page.items)
           setWorks(orders)
-          setLoadError('')
+          setPendingIds(new Set(pending.map((item) => item.id)))
         }
       })
       .catch((reason: Error) => {
@@ -152,13 +159,12 @@ function AdminDashboardPage() {
         (report.service ?? '').toLowerCase().includes(query) ||
         String(report.number).includes(query)
 
-      const matchesAssigned =
-        !onlyUnassigned ||
-        (ASSIGNABLE.includes(report.status) && !workByReport.has(report.id))
+      const matchesAssigned = !onlyUnassigned || pendingIds.has(report.id)
 
       return matchesStatus && matchesSearch && matchesAssigned
     })
-  }, [reports, search, statusFilter, onlyUnassigned, workByReport])
+  }, [reports, search, statusFilter, onlyUnassigned, pendingIds])
+
 
   const selectedReport =
     filteredReports.find((report) => report.id === selectedId) ??
@@ -169,9 +175,8 @@ function AdminDashboardPage() {
     : undefined
 
   const newCount = reports.filter((r) => r.status === 'new').length
-  const waitingContractor = reports.filter(
-    (r) => ASSIGNABLE.includes(r.status) && !workByReport.has(r.id)
-  ).length
+    const waitingContractor = pendingIds.size
+
   const doneCount = reports.filter((r) => r.status === 'done').length
   const overdueCount = works.filter((w) => w.is_overdue).length
 
@@ -249,9 +254,10 @@ function AdminDashboardPage() {
         </div>
 
         <div className="rm-service-stat">
-          <span>Без підрядника</span>
+          <span>Очікує підрядника</span>
           <strong>{waitingContractor}</strong>
-          <small>Прийняті, підрядника не призначено</small>
+          <small>Служба обрала «Потребує підрядника»</small>
+
         </div>
 
         <div className="rm-service-stat">
@@ -318,7 +324,7 @@ function AdminDashboardPage() {
               }
             >
               <option value="all">Усі заявки</option>
-              <option value="none">Потребують підрядника</option>
+              <option value="none">Очікує підрядника</option>
             </select>
           </label>
 

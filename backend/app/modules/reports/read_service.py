@@ -249,6 +249,7 @@ async def service_queue(
                 and row.request.copy_service_id == ctx.user.service_id
                 and row.request.service_id != ctx.user.service_id
             ),
+            needs_contractor=row.request.needs_contractor,
             deadline=row.request.deadline,
             progress_percent=row.request.progress_percent,
             is_suspicious=row.request.is_suspicious,

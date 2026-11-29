@@ -9,7 +9,12 @@ from app.core.enums import RequestStatus
 from app.core.openapi import errors
 from app.modules.users.dependencies import SessionDep
 from app.modules.work_orders import service
-from app.modules.work_orders.schemas import ProgressOut, WorkOrderAssignIn, WorkOrderOut
+from app.modules.work_orders.schemas import (
+    PendingWorkOut,
+    ProgressOut,
+    WorkOrderAssignIn,
+    WorkOrderOut,
+)
 
 router = APIRouter(prefix="/work-orders", tags=["work-orders"], responses=errors(401))
 
@@ -54,6 +59,23 @@ async def list_work_orders(
     """Підрядник бачить лише призначені йому об'єкти («Мої об'єкти»), служба - об'єкти
     своєї служби, адміністратор - усі. Дані водіїв не віддаються (БП-5)."""
     return await service.list_orders(session, ctx, status_filter, limit, offset)
+
+
+@router.get(
+    "/pending",
+    response_model=list[PendingWorkOut],
+    summary="Очікує підрядника (адміністратор)",
+    responses={403: {"description": "Роль не адміністратор"}},
+)
+async def list_pending_work(
+    session: SessionDep,
+    _: AssignWork,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[PendingWorkOut]:
+    """Заявки, які служба прийняла з дією «Потребує підрядника» і яким підрядника
+    ще не призначено (UC-04, передумова; KAN-122). Спершу критичні, потім найстаріші."""
+    return await service.list_pending(session, limit, offset)
 
 
 @router.post(

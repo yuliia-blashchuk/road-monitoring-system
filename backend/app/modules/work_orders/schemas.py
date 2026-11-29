@@ -1,6 +1,6 @@
 """Pydantic-схеми: що API приймає і що віддає."""
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -52,3 +52,18 @@ class ProgressOut(BaseModel):
     photos_added: int
     act_attached: bool
     submitted: bool = Field(description="true - при 100 % роботи здано, статус «Виконана»")
+
+
+class PendingWorkOut(BaseModel):
+    """Заявка зі списку «Очікує підрядника»: служба прийняла її з дією
+    «Потребує підрядника», а підрядника ще не призначено (UC-04, передумова)."""
+
+    id: int
+    number: int
+    status: RequestStatus
+    priority: Priority
+    problem_type: str
+    address: str | None
+    service: str | None
+    deadline: date | None = Field(description="Орієнтовний строк, який указала служба")
+    created_at: datetime

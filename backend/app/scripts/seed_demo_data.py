@@ -289,6 +289,11 @@ async def create_reports(session, drivers: list[User], staff: Staff, rng: random
             priority=rule.priority,
             created_at=created,
             is_suspicious=index == len(EVENTS) - 1,
+            
+            # «Потребує підрядника» (KAN-122): роботи підрядника, а також прийняті ями й
+            # пошкоджене покриття, що чекають на призначення в списку адміністратора.
+            needs_contractor=contractor_work
+            or (final == S.ACCEPTED and problem_type.code in {"damaged_surface", "pothole"}),
             # Обмеження БД: «Відхилена» лише з причиною (БП-3).
             reject_reason=rng.choice(REJECT_REASONS) if final == S.REJECTED else None,
         )
