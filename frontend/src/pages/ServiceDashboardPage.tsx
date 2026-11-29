@@ -78,6 +78,7 @@ type ServiceEvidencePhoto = {
 
 type ServiceEvidence = {
   reportId: number
+  reloadKey: number
   loading: boolean
   photos: ServiceEvidencePhoto[]
   error: string
@@ -186,15 +187,11 @@ function ServiceDashboardPage() {
   // Фото «після» та акт беруться з повної картки заявки. Доступ до файлів
   // захищений токеном, тому завантажуємо їх через наявний getPhotoUrl().
   useEffect(() => {
-    if (selectedReportId === null) {
-      setEvidence(null)
-      return
-    }
+    if (selectedReportId === null) return
 
     let active = true
     const temporaryUrls: string[] = []
     const reportId = selectedReportId
-    setEvidence({ reportId, loading: true, photos: [], error: '' })
 
     async function loadEvidence() {
       try {
@@ -220,11 +217,12 @@ function ServiceDashboardPage() {
           }),
         )
 
-        if (active) setEvidence({ reportId, loading: false, photos, error: '' })
+        if (active) setEvidence({ reportId, reloadKey, loading: false, photos, error: '' })
       } catch (reason) {
         if (active) {
           setEvidence({
             reportId,
+            reloadKey,
             loading: false,
             photos: [],
             error: (reason as Error).message || 'Не вдалося отримати матеріали заявки.',
@@ -253,6 +251,7 @@ function ServiceDashboardPage() {
   }
 
   function selectReport(id: number) {
+    if (selectedReportId !== id) setEvidence(null)
     setSelectedId(id)
     setMessage('')
     clearForm()
@@ -266,7 +265,10 @@ function ServiceDashboardPage() {
     // UI не дозволяє підтверджувати усунення без фото «після».
     // Перевірка переходів статусів залишається також на сервері.
     if (status === 'resolved') {
-      const currentEvidence = evidence?.reportId === selectedReport.id ? evidence : null
+      const currentEvidence =
+        evidence?.reportId === selectedReport.id && evidence.reloadKey === reloadKey
+          ? evidence
+          : null
       if (selectedReport.needs_contractor && selectedReport.status !== 'done') {
         setError('Для заявки з підрядником спочатку потрібен статус «Виконана».')
         return
@@ -368,7 +370,10 @@ function ServiceDashboardPage() {
   const criticalCount = openReports.filter((report) => report.priority === 'critical').length
 
   const nextStatuses = selectedReport?.next_statuses ?? []
-  const currentEvidence = evidence?.reportId === selectedReportId ? evidence : null
+  const currentEvidence =
+    evidence?.reportId === selectedReportId && evidence.reloadKey === reloadKey
+      ? evidence
+      : null
   const afterPhotos = currentEvidence?.photos.filter((photo) => photo.kind === 'after') ?? []
   const actPhotos = currentEvidence?.photos.filter((photo) => photo.kind === 'act') ?? []
   const hasAccessibleAfterPhoto = afterPhotos.some((photo) => photo.src !== null)
