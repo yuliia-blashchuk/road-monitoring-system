@@ -207,6 +207,36 @@ export function getProblemTypes(): Promise<ProblemType[]> {
   return request<ProblemType[]>('/problem-types', {}, false)
 }
 
+// POST /admin/problem-types – новий тип проблеми (лише адміністратор)
+export type ProblemTypeCreate = {
+  code: string
+  name: string
+  icon: string
+  color: string
+}
+
+export function createProblemType(data: ProblemTypeCreate): Promise<ProblemType> {
+  return request<ProblemType>('/admin/problem-types', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+// GET /admin/routing-rules – правила маршрутизації (лише адміністратор)
+export type RoutingRule = {
+  id: number
+  problem_type: string
+  service: string
+  copy_service: string | null
+  initial_priority: Priority
+  is_active: boolean
+}
+
+export function getRoutingRules(): Promise<RoutingRule[]> {
+  return request<RoutingRule[]>('/admin/routing-rules')
+}
+
 // ---------- карта, мої звернення, картка ----------
 
 export function getMapReports(
