@@ -89,6 +89,8 @@ function ServiceDashboardPage() {
   const [showRedirectForm, setShowRedirectForm] = useState(false)
   const [redirectServiceId, setRedirectServiceId] = useState('')
   const [redirectComment, setRedirectComment] = useState('')
+  // Спосіб усунення під час прийняття (UC-02, крок 3): власними силами чи підрядник
+  const [needsContractor, setNeedsContractor] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -168,6 +170,7 @@ function ServiceDashboardPage() {
     setShowRedirectForm(false)
     setRedirectServiceId('')
     setRedirectComment('')
+    setNeedsContractor(false)
     setComment('')
     setDeadline('')
     setError('')
@@ -203,11 +206,15 @@ function ServiceDashboardPage() {
           (status === 'accepted' || status === 'in_progress')
             ? deadline
             : undefined,
+            needs_contractor: status === 'accepted' ? needsContractor : undefined,
       })
       setSelectedId(selectedReport.id)
       clearForm()
       setMessage(
         `Статус заявки №${selectedReport.number} змінено на «${statusLabels[status]}». ` +
+          (status === 'accepted' && needsContractor
+            ? 'Заявку передано адміністратору для призначення підрядника. '
+            : '') +
           'Водій отримав сповіщення.',
       )
       setReloadKey((key) => key + 1)
@@ -507,7 +514,14 @@ function ServiceDashboardPage() {
                 <span>Дата створення</span>
                 <strong>{formatDate(selectedReport.created_at)}</strong>
               </div>
-
+            {!['new', 'rejected'].includes(selectedReport.status) && (
+                <div>
+                  <span>Спосіб усунення</span>
+                  <strong>
+                    {selectedReport.needs_contractor ? 'Потребує підрядника' : 'Власними силами'}
+                  </strong>
+                </div>
+              )}
               {selectedReport.deadline && (
                 <div>
                   <span>Орієнтовний строк</span>
@@ -549,7 +563,31 @@ function ServiceDashboardPage() {
                   onChange={(event) => setComment(event.target.value)}
                   placeholder="Наприклад: бригада виїде протягом 3 днів"
                 />
-
+               {nextStatuses.includes('accepted') && (
+                  <fieldset style={{ border: 0, padding: 0, margin: '0 0 13px' }}>
+                    <legend style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>
+                      Спосіб усунення
+                    </legend>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <input
+                        type="radio"
+                        name="service-fix-method"
+                        checked={!needsContractor}
+                        onChange={() => setNeedsContractor(false)}
+                      />
+                      Власними силами служби
+                    </label>
+                    <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <input
+                        type="radio"
+                        name="service-fix-method"
+                        checked={needsContractor}
+                        onChange={() => setNeedsContractor(true)}
+                      />
+                      Потребує підрядника (призначить адміністратор)
+                    </label>
+                  </fieldset>
+                )}
                 {canSetDeadline && (
                   <>
                     <label htmlFor="service-deadline">Орієнтовний строк (необов'язково)</label>
