@@ -6,6 +6,8 @@ import type { RoadEventStatus } from '../data/mapEvents'
 import {
   changeStatus,
   getQueue,
+  getReport,
+  getPhotoUrl,
   getServices,
   redirectReport,
   type Priority,
@@ -67,6 +69,21 @@ function formatDate(value: string): string {
   })
 }
 
+type ServiceEvidencePhoto = {
+  id: number
+  kind: 'after' | 'act'
+  mimeType: string
+  src: string | null
+}
+
+type ServiceEvidence = {
+  reportId: number
+  reloadKey: number
+  loading: boolean
+  photos: ServiceEvidencePhoto[]
+  error: string
+}
+
 function ServiceDashboardPage() {
   // Черга служби з бекенду (GET /queue): лише заявки своєї служби й копії
   const [reports, setReports] = useState<QueueItem[]>([])
@@ -74,6 +91,8 @@ function ServiceDashboardPage() {
   const [loadError, setLoadError] = useState('')
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  // KAN-126: докази виконання в картці обраної заявки
+  const [evidence, setEvidence] = useState<ServiceEvidence | null>(null)
 
   const [typeFilter, setTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('open')
@@ -163,6 +182,61 @@ function ServiceDashboardPage() {
 
   const selectedReport =
     filteredReports.find((report) => report.id === selectedId) ?? filteredReports[0]
+  const selectedReportId = selectedReport?.id ?? null
+
+  // Фото «після» та акт беруться з повної картки заявки. Доступ до файлів
+  // захищений токеном, тому завантажуємо їх через наявний getPhotoUrl().
+  useEffect(() => {
+    if (selectedReportId === null) return
+
+    let active = true
+    const temporaryUrls: string[] = []
+    const reportId = selectedReportId
+
+    async function loadEvidence() {
+      try {
+        const details = await getReport(reportId)
+        if (!active) return
+
+        const relatedPhotos = details.photos.filter(
+          (photo) => photo.kind === 'after' || photo.kind === 'act',
+        )
+        const photos: ServiceEvidencePhoto[] = await Promise.all(
+          relatedPhotos.map(async (photo) => {
+            const kind: ServiceEvidencePhoto['kind'] = photo.kind === 'act' ? 'act' : 'after'
+            try {
+              const src = await getPhotoUrl(photo)
+              // Запит міг завершитися вже після перемикання заявки.
+              if (!active && src.startsWith('blob:')) URL.revokeObjectURL(src)
+              else if (src.startsWith('blob:')) temporaryUrls.push(src)
+              return { id: photo.id, kind, mimeType: photo.mime_type, src: active ? src : null }
+            } catch {
+              // Один недоступний файл не повинен приховувати інші.
+              return { id: photo.id, kind, mimeType: photo.mime_type, src: null }
+            }
+          }),
+        )
+
+        if (active) setEvidence({ reportId, reloadKey, loading: false, photos, error: '' })
+      } catch (reason) {
+        if (active) {
+          setEvidence({
+            reportId,
+            reloadKey,
+            loading: false,
+            photos: [],
+            error: (reason as Error).message || 'Не вдалося отримати матеріали заявки.',
+          })
+        }
+      }
+    }
+
+    void loadEvidence()
+    return () => {
+      active = false
+      temporaryUrls.forEach((url) => URL.revokeObjectURL(url))
+    }
+  }, [selectedReportId, reloadKey])
 
   function clearForm() {
     setShowRejectForm(false)
@@ -177,6 +251,7 @@ function ServiceDashboardPage() {
   }
 
   function selectReport(id: number) {
+    if (selectedReportId !== id) setEvidence(null)
     setSelectedId(id)
     setMessage('')
     clearForm()
@@ -186,6 +261,27 @@ function ServiceDashboardPage() {
   // перевіряє сервер, а водій отримує сповіщення
   async function submitStatus(status: RoadEventStatus) {
     if (!selectedReport) return
+
+    // UI не дозволяє підтверджувати усунення без фото «після».
+    // Перевірка переходів статусів залишається також на сервері.
+    if (status === 'resolved') {
+      const currentEvidence =
+        evidence?.reportId === selectedReport.id && evidence.reloadKey === reloadKey
+          ? evidence
+          : null
+      if (selectedReport.needs_contractor && selectedReport.status !== 'done') {
+        setError('Для заявки з підрядником спочатку потрібен статус «Виконана».')
+        return
+      }
+      if (
+        !currentEvidence ||
+        currentEvidence.loading ||
+        !currentEvidence.photos.some((photo) => photo.kind === 'after' && photo.src)
+      ) {
+        setError('Спочатку перевірте доступне фото «після» виконаних робіт.')
+        return
+      }
+    }
 
     if (status === 'rejected' && !rejectReason.trim()) {
       setError('Вкажіть причину відхилення заявки.')
@@ -274,6 +370,19 @@ function ServiceDashboardPage() {
   const criticalCount = openReports.filter((report) => report.priority === 'critical').length
 
   const nextStatuses = selectedReport?.next_statuses ?? []
+  const currentEvidence =
+    evidence?.reportId === selectedReportId && evidence.reloadKey === reloadKey
+      ? evidence
+      : null
+  const afterPhotos = currentEvidence?.photos.filter((photo) => photo.kind === 'after') ?? []
+  const actPhotos = currentEvidence?.photos.filter((photo) => photo.kind === 'act') ?? []
+  const hasAccessibleAfterPhoto = afterPhotos.some((photo) => photo.src !== null)
+  const canMarkResolved =
+    !!selectedReport &&
+    !!currentEvidence &&
+    !currentEvidence.loading &&
+    hasAccessibleAfterPhoto &&
+    (!selectedReport.needs_contractor || selectedReport.status === 'done')
   // Перенаправляє лише основна служба, поки роботи не почались
   const canRedirect =
     !!selectedReport &&
@@ -544,6 +653,104 @@ function ServiceDashboardPage() {
               )}
             </div>
 
+            <section className="rm-service-evidence" aria-label="Матеріали після виконання робіт">
+              <div className="rm-service-evidence-heading">
+                <h3>Фото після робіт та акт</h3>
+                <span>Матеріали заявки №{selectedReport.number}</span>
+              </div>
+
+              {!currentEvidence || currentEvidence.loading ? (
+                <p className="rm-service-evidence-note" role="status">Завантаження матеріалів…</p>
+              ) : currentEvidence.error ? (
+                <p className="rm-service-evidence-note" role="alert">
+                  Не вдалося завантажити матеріали: {currentEvidence.error}
+                </p>
+              ) : (
+                <div className="rm-service-evidence-grid">
+                  <div className="rm-service-evidence-group">
+                    <h4>Фото «після»</h4>
+                    {afterPhotos.length === 0 ? (
+                      <p className="rm-service-evidence-note">Фото після робіт ще не додано.</p>
+                    ) : (
+                      <div className="rm-service-evidence-files">
+                        {afterPhotos.map((photo, index) =>
+                          photo.src ? (
+                            <a
+                              className="rm-service-evidence-file"
+                              key={photo.id}
+                              href={photo.src}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Відкрити фото в новій вкладці"
+                            >
+                              {photo.mimeType.startsWith('image/') ? (
+                                <img src={photo.src} alt={`Фото після робіт ${index + 1}`} loading="lazy" />
+                              ) : (
+                                <span className="rm-service-evidence-placeholder">Файл</span>
+                              )}
+                              <span>Фото {index + 1} · Переглянути</span>
+                            </a>
+                          ) : (
+                            <p className="rm-service-evidence-note" key={photo.id}>
+                              Фото {index + 1} тимчасово недоступне.
+                            </p>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rm-service-evidence-group">
+                    <h4>Акт виконаних робіт</h4>
+                    {actPhotos.length === 0 ? (
+                      <p className="rm-service-evidence-note">Акт поки не додано.</p>
+                    ) : (
+                      <div className="rm-service-evidence-files">
+                        {actPhotos.map((photo, index) =>
+                          photo.src ? (
+                            <a
+                              className="rm-service-evidence-file"
+                              key={photo.id}
+                              href={photo.src}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Відкрити акт в новій вкладці"
+                            >
+                              {photo.mimeType.startsWith('image/') ? (
+                                <img src={photo.src} alt={`Акт виконаних робіт ${index + 1}`} loading="lazy" />
+                              ) : (
+                                <span className="rm-service-evidence-placeholder">
+                                  {photo.mimeType === 'application/pdf' ? 'PDF' : 'Документ'}
+                                </span>
+                              )}
+                              <span>Акт {index + 1} · Переглянути</span>
+                            </a>
+                          ) : (
+                            <p className="rm-service-evidence-note" key={photo.id}>
+                              Акт {index + 1} тимчасово недоступний.
+                            </p>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {selectedReport.needs_contractor && selectedReport.status !== 'done' &&
+                !['resolved', 'rejected'].includes(selectedReport.status) && (
+                  <p className="rm-service-evidence-hint">
+                    Для заявки з підрядником підтвердження усунення стане доступним після статусу
+                    «Виконана» та появи фото «після».
+                  </p>
+                )}
+              {nextStatuses.includes('resolved') && !canMarkResolved && (
+                <p className="rm-service-evidence-hint">
+                  Щоб позначити проблему як усунену, потрібне доступне фото «після» робіт.
+                </p>
+              )}
+            </section>
+
             <p>
               <Link to={`/reports/${selectedReport.id}`}>
                 Відкрити повну картку з фото та історією →
@@ -611,7 +818,10 @@ function ServiceDashboardPage() {
                     type="button"
                     onClick={() => submitStatus(status)}
                     className="rm-service-primary"
-                    disabled={saving}
+                    disabled={saving || (status === 'resolved' && !canMarkResolved)}
+                    title={status === 'resolved' && !canMarkResolved
+                      ? 'Для підтвердження усунення потрібні завершення робіт і фото «після»'
+                      : undefined}
                   >
                     {actionLabels[status]}
                   </button>
@@ -742,8 +952,7 @@ function ServiceDashboardPage() {
 
             {selectedReport.status === 'done' && (
               <p className="rm-service-complete">
-                Підрядник здав роботи. Перевірте фото «після» в повній картці й позначте заявку як
-                усунену.
+                Роботи виконані. Перевірте фото «після» та акт вище перед підтвердженням усунення.
               </p>
             )}
 
