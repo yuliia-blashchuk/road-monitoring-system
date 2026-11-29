@@ -6,61 +6,122 @@
 
 ## Команда
 
-| Роль | Учасник | GitHub |
+| Роль | Учасниця | GitHub |
 |---|---|---|
-| Керівник проєкту / Scrum-майстер | | |
-| Бізнес-аналітик | | |
-| Архітектор системи | | |
-| Data Governance Engineer | | |
-| Розробник (Backend / Integration) | | |
-| Розробник (Frontend / UX) | | |
-| QA / Тестувальник | | |
+| Керівник проєкту / Scrum-майстер | Рудик Анастасія | [anastasia-rudyk](https://github.com/anastasia-rudyk) |
+| Бізнес-аналітик | Гелин Марічка | [marichkahelyn](https://github.com/marichkahelyn) |
+| Архітектор системи | Лабойко Катерина | [LaboykoKatya](https://github.com/LaboykoKatya) |
+| Data Governance Engineer | Димінська Марія | [MariaDyminska](https://github.com/MariaDyminska) |
+| Розробник (Backend / Integration) | Блащук Юлія | [yuliia-blashchuk](https://github.com/yuliia-blashchuk) |
+| Розробник (Frontend / UX) | Стасишин Вікторія | [viktoriiastasyshyn](https://github.com/viktoriiastasyshyn) |
+| QA / Тестувальник | усі учасниці | принцип «QA у всіх»: кожна тестує свою частину (додаток А звіту) |
+
+## Стан реалізації
+
+Прототип — модульний моноліт: бекенд на FastAPI і SPA на React. Нижче — що вже працює, що працює частково і що лишилося заглушкою чи планом.
+
+**Позначення:** ✅ реалізовано · 🟡 частково · ⬜ заглушка або заплановано.
+
+### Модулі бекенду (`backend/app/modules`)
+
+| Модуль | Що робить | Задачі | Стан |
+|---|---|---|---|
+| `users` | реєстрація водія, вхід (JWT), профіль, ролі; «Мої згоди» (надати, відкликати, статистика для Data Governance) | KAN-48–50, KAN-65 | ✅ |
+| `reports` | створення заявки з фото (EXIF видаляється), статуси й таймлайн, перенаправлення іншій службі, спосіб усунення, карта, «Мої звернення», картка, черга служби | KAN-57, KAN-59, KAN-108, KAN-120, KAN-122 | ✅ |
+| `routing` | вибір служби, копії й пріоритету за правилами в БД і геозонами районів | KAN-58 | ✅ (власних ендпоінтів немає: правила видно через `/admin/routing-rules`) |
+| `dedup` | пошук схожих заявок у радіусі 30 м, «Теж бачу», підвищення пріоритету після 5 підтверджень | KAN-63 | ✅ (на старті був заглушкою) |
+| `work_orders` | призначення підрядника й строку, прогрес, фото «після» й акт, «Виконана» лише з актом, список «Очікує підрядника» | KAN-62, KAN-121, KAN-122 | ✅ (на старті був заглушкою) |
+| `notifications` | сповіщення в застосунку про зміну статусу й перенаправлення; email за згодою | KAN-61, KAN-120 | 🟡 WebSocket не підключено: фронтенд опитує сервер кожні 20 с; email — лише якщо заповнено `SMTP_HOST` |
+| `audit` | незмінний журнал аудиту, перегляд з фільтрами | KAN-60, KAN-67 | ✅ |
+| `admin` | довідники: типи проблем, служби, підрядники; правила маршрутизації й політики доступу | KAN-50, KAN-109 | 🟡 перегляд працює; змінювати правила й політики через інтерфейс поки не можна (KAN-131) |
+| `integrations/city_systems.py` | адаптер міських систем | — | ⬜ лише інтерфейс-заглушка |
+| `core/storage.py` | сховище фото | — | 🟡 локальна папка `backend/media`; MinIO — заплановано |
+
+### Сторінки фронтенду (`frontend/src/pages`)
+
+| Адреса | Сторінка | Хто бачить | Дані з API |
+|---|---|---|---|
+| `/`, `/overview` | карта й головна зі статистикою | усі, без входу | `GET /api/v1/reports` |
+| `/login`, `/register` | вхід і реєстрація водія | усі | `/api/v1/auth/*` |
+| `/report/new` | форма заявки з фото, дублікати поруч і «Теж бачу» | водій | `POST /api/v1/reports`, `GET /api/v1/reports/nearby` |
+| `/reports/:id` | картка заявки, історія статусів, фото | автор, служба, підрядник, адмін; гості — коротка версія | `GET /api/v1/reports/{id}`, `/history` |
+| `/my-reports` | «Мої звернення» | водій | `GET /api/v1/reports/my` |
+| `/service` | кабінет служби: черга, прийняття, спосіб усунення, перенаправлення, відхилення | диспетчер, оператор, поліція | `GET /api/v1/queue`, `PATCH /api/v1/reports/{id}/status`, `POST /api/v1/reports/{id}/redirect` |
+| `/contractor` | кабінет підрядника: роботи, прогрес, фото «після», акт | підрядник | `GET /api/v1/work-orders` |
+| `/admin` | адмін-панель: усі заявки, «Очікує підрядника», призначення підрядника | адміністратор | `GET /api/v1/work-orders/pending`, `POST /api/v1/work-orders` |
+| `/governance` | статистика згод, матриця прав доступу | Data Governance | `GET /api/v1/consents/stats`, `GET /api/v1/admin/access-policies` |
+| `/audit` | журнал аудиту | адміністратор, Data Governance | `GET /api/v1/audit` |
+| `/notifications` | сповіщення й дзвіночок угорі | усі ролі | `GET /api/v1/notifications` |
+| `/profile` | профіль; для водія — «Мої згоди» | усі ролі | `GET /api/v1/auth/me`, `GET /api/v1/consents/me` |
+| `/privacy` | політика приватності, банер cookie | усі | — |
+
+### Поза межами прототипу (заплановано)
+
+- аналітика роботи служб і експорт CSV (UC-08, KAN-130);
+- зміна правил маршрутизації й політик доступу з інтерфейсу адміністратора (KAN-131);
+- WebSocket і push-сповіщення в браузері (F-27), попередження про проблеми на маршруті (UC-03);
+- оцінка результату водієм («Проблему усунено» / «Проблема лишилась»);
+- розкриття контакту автора диспетчеру й позначка «підозріла заявка» — політики доступу вже є, окремих ендпоінтів ще немає;
+- розмиття облич і номерів на фото, автоматичне видалення даних за термінами зберігання;
+- інтеграція з міськими системами та сховище MinIO.
 
 ## Стек
 
 - **Бекенд:** Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0 + GeoAlchemy2, Alembic
 - **База даних:** PostgreSQL 16 + PostGIS 3
-- **Фронтенд:** React + TypeScript, Vite, Leaflet + OpenStreetMap (PWA)
+- **Фронтенд:** React 19 + TypeScript, Vite, React Router, Leaflet + OpenStreetMap
 - **Інфраструктура:** Docker Compose, GitHub Actions
-- **Якість коду:** pytest, Ruff; ESLint, Prettier
+- **Якість коду:** pytest, Ruff; ESLint, Prettier, тести `node --test`
 
 ## Структура репозиторію
 
 ```
 road-monitoring-system/
-├── backend/                 # API на FastAPI (модульний моноліт)
+├── .github/workflows/ci.yml     # CI: перевірка бекенду й фронтенду на кожен PR
+├── backend/                     # API на FastAPI (модульний моноліт)
 │   ├── app/
-│   │   ├── main.py          # створення застосунку, підключення модулів
-│   │   ├── core/            # налаштування, БД, безпека (JWT, RBAC), шина подій
-│   │   ├── modules/         # кожен модуль: router · service · repository · models · schemas
-│   │   │   ├── users/           # користувачі, ролі, вхід
-│   │   │   ├── reports/         # заявки, статуси, підтвердження
-│   │   │   ├── routing/         # правила й геозони
-│   │   │   ├── dedup/           # пошук дублікатів, пріоритет
-│   │   │   ├── work_orders/     # підрядні роботи
-│   │   │   ├── notifications/   # WebSocket і email
-│   │   │   ├── audit/           # журнал змін
-│   │   │   └── admin/           # довідники
-│   │   └── integrations/    # адаптер міських систем (мок і реальний)
-│   ├── migrations/          # міграції Alembic
-│   ├── tests/               # тести pytest
+│   │   ├── main.py              # створення застосунку, підключення модулів
+│   │   ├── core/                # налаштування, БД, JWT, RBAC, згоди, шина подій, пошта, сховище фото
+│   │   ├── modules/             # кожен модуль: router · service · repository · models · schemas
+│   │   │   ├── users/               # користувачі, ролі, вхід, згоди
+│   │   │   ├── reports/             # заявки, фото, статуси, черга, перенаправлення
+│   │   │   ├── routing/             # правила маршрутизації й геозони
+│   │   │   ├── dedup/               # дублікати й «Теж бачу»
+│   │   │   ├── work_orders/         # підрядні роботи
+│   │   │   ├── notifications/       # сповіщення в застосунку й email
+│   │   │   ├── audit/               # журнал аудиту
+│   │   │   └── admin/               # довідники, правила, політики доступу
+│   │   ├── integrations/        # адаптер міських систем (заглушка)
+│   │   └── scripts/             # створення БД, демо-користувачі, демо-дані
+│   ├── migrations/versions/     # міграції Alembic 0001–0007
+│   ├── tests/                   # тести pytest
 │   ├── Dockerfile
 │   └── requirements*.txt
-├── frontend/                # React-застосунок (PWA)
-├── docs/                    # документація, ADR, діаграми
-├── scripts/windows/         # запуск бекенду без Docker (.bat)
-├── docker-compose.yml       # запуск усього однією командою
-├── .env.example             # шаблон налаштувань
-└── CONTRIBUTING.md          # правила гілок, комітів і code review
+├── frontend/                    # React-застосунок
+│   ├── public/                  # іконки, статичні файли
+│   ├── src/
+│   │   ├── App.tsx              # маршрути, головна, вхід, реєстрація, перевірка ролі
+│   │   ├── components/          # макет із меню, карта, дзвіночок, банер cookie, блок помилок API
+│   │   ├── pages/               # сторінки: форма й картка заявки, кабінети, профіль, журнал аудиту…
+│   │   ├── services/            # клієнти API: roadmapApi.ts, authApi.ts, auditApi.ts, apiErrors.ts
+│   │   ├── privacy/             # зберігання вибору щодо cookie
+│   │   └── data/                # типи подій карти
+│   ├── tests/                   # тести node --test
+│   └── package.json
+├── docs/                        # API, тестування, приватність (див. docs/README.md)
+├── scripts/windows/             # запуск бекенду без Docker (.bat)
+├── docker-compose.yml           # БД + API однією командою
+├── .env.example                 # шаблон налаштувань
+└── CONTRIBUTING.md              # правила гілок, комітів і code review
 ```
 
-Шари всередині модуля: **router** (прийом запиту, перевірка прав) → **service** (бізнес-правила) → **repository** (запити до БД). Модулі не звертаються до таблиць одне одного напряму.
+Шари всередині модуля: **router** (прийом запиту, перевірка прав) → **service** (бізнес-правила) → **repository** (запити до БД). Модулі не звертаються до таблиць одне одного напряму; про зміни повідомляють через шину подій (`app/core/events.py`).
 
 ## Як запустити
 
-Є два рівноцінні способи. Код однаковий, різниця лише в тому, чим запускати; для фронтенду бекенд в обох випадках доступний за адресою `http://localhost:8000/api/v1`.
+Потрібні два процеси: **бекенд** (API на http://localhost:8000) і **фронтенд** (сайт на http://localhost:5173). Бекенд можна запустити через Docker або без нього — код однаковий.
 
-### Спосіб A — Docker (одна програма, все автоматично)
+### Бекенд, спосіб A — Docker
 
 Потрібно: [Git](https://git-scm.com/) і [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
@@ -71,12 +132,11 @@ road-monitoring-system/
    ```
    docker compose up --build
    ```
-3. Демо-акаунти: `docker compose exec api python -m app.scripts.create_demo_users`
-4. Демо-дані для показу (акаунти всіх ролей, 53 заявки з історією статусів, підтвердженнями й журналом аудиту): `docker compose exec api python -m app.scripts.seed_demo_data`
+3. Демо-дані для показу (акаунти всіх ролей, 53 заявки з історією статусів, підтвердженнями й журналом аудиту): `docker compose exec api python -m app.scripts.seed_demo_data`
 
 Зупинити: `Ctrl + C`, потім `docker compose down`. Стерти дані БД повністю: `docker compose down -v`.
 
-### Спосіб B — без Docker (Windows)
+### Бекенд, спосіб B — без Docker (Windows)
 
 Потрібно:
 - [Python 3.12+](https://www.python.org/downloads/) — під час встановлення постав галочку **Add python.exe to PATH**;
@@ -84,44 +144,96 @@ road-monitoring-system/
 
 Далі двічі клацни по файлах у папці `scripts\windows`:
 
-| Файл | Що робить |
-|---|---|
-| `1-setup-backend.bat` | перший раз створить `.env` і відкриє його — впиши `POSTGRES_USER=postgres` і свій пароль, збережи й запусти скрипт ще раз; далі встановить бібліотеки, створить базу й таблиці |
-| `2-run-backend.bat` | запускає бекенд на http://localhost:8000 |
-| `3-test-backend.bat` | запускає автотести |
-| `4-create-demo-users.bat` | створює демо-акаунти |
-| `5-seed-demo-data.bat` | демо-акаунти + 53 заявки з історією статусів і журналом аудиту |
+| Файл | Що робить | Коли |
+|---|---|---|
+| `1-setup-backend.bat` | перший раз створить `.env` і відкриє його — впиши `POSTGRES_USER=postgres` і свій пароль, збережи й запусти скрипт ще раз; далі встановить бібліотеки, створить базу й таблиці | один раз і після оновлення бібліотек |
+| `2-run-backend.bat` | застосовує нові міграції й запускає бекенд на http://localhost:8000 | щоразу |
+| `3-test-backend.bat` | запускає автотести бекенду | за потреби |
+| `4-create-demo-users.bat` | лише демо-акаунти (без заявок) | за потреби |
+| `5-seed-demo-data.bat` | демо-акаунти + 53 заявки з історією статусів і журналом аудиту | один раз на порожню базу |
 
-### Перевірка (для обох способів)
+### Фронтенд
+
+Потрібно: [Node.js 22](https://nodejs.org/) (LTS).
+
+```
+cd frontend
+npm ci          # перший раз і після зміни package-lock.json
+npm run dev     # сайт на http://localhost:5173
+```
+
+Адреса API за замовчуванням — `http://localhost:8000/api/v1`. Для заявок і журналу аудиту її можна змінити у файлі `frontend/.env.local`: `VITE_API_URL=https://адреса-сервера/api/v1` (вхід і реєстрація поки використовують фіксовану адресу в `src/services/authApi.ts`).
+
+Перед комітом фронтенду: `npm run lint`, `npm run build`, `npm test` — те саме перевіряє CI.
+
+### Демо-сценарій з чистої бази
+
+Скрипт демо-даних заповнює лише **порожню** базу, тому для повторного показу базу треба очистити:
+
+- **Docker:** `docker compose down -v`, потім `docker compose up --build` і `docker compose exec api python -m app.scripts.seed_demo_data`.
+- **Без Docker:** зупини бекенд; у pgAdmin видали базу `roadmap` (правою кнопкою → Delete), запусти `1-setup-backend.bat` (створить базу й таблиці), потім `5-seed-demo-data.bat` і `2-run-backend.bat`.
+
+Демо-дані: 8 службових акаунтів (таблиця нижче), водії `driver2@…`–`driver7@roadmap.local`, другий підрядник `contractor2@roadmap.local` («ТОВ «Демо Дорбуд»»), 53 заявки в усіх статусах, підтвердження «Теж бачу», сповіщення, роботи підрядників із фото й актами, записи журналу аудиту. Частина прийнятих заявок чекає на підрядника в адмін-панелі.
+
+### Перевірка
 
 - http://localhost:8000/docs — документація API (Swagger)
 - http://localhost:8000/api/v1/health/db — має показати версію PostGIS
-
-### Для фронтенду
-
-- Адреса API: `http://localhost:8000/api/v1` (краще винести у змінну `VITE_API_URL`, щоб потім легко змінити на адресу сервера).
-- Дозволені адреси фронтенду задаються в `.env` → `CORS_ORIGINS` (за замовчуванням `http://localhost:5173`).
-- Вхід: `POST /auth/login` (форма `username` = email, `password`) → `access_token`; далі в кожному запиті заголовок `Authorization: Bearer <access_token>`.
-- Які кнопки показувати: `GET /auth/me/permissions`.
+- http://localhost:5173 — сайт
 
 ### Корисні команди
 
 ```
-docker compose exec api pytest                                  # тести
+docker compose exec api pytest                                  # тести бекенду
 docker compose exec api ruff check .                            # перевірка стилю
 docker compose exec api alembic revision --autogenerate -m "опис"   # нова міграція
 docker compose exec api alembic upgrade head                    # застосувати міграції
 ```
 
+Без Docker ті самі команди виконуються в папці `backend` з увімкненим середовищем (`.venv\Scripts\activate`): `pytest`, `ruff check .`, `alembic upgrade head`.
+
+## Налаштування (`.env`)
+
+Файл `.env` лежить у корені проєкту, створюється з `.env.example` і **не потрапляє в Git** (там паролі).
+
+| Змінна | За замовчуванням | Що означає |
+|---|---|---|
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | `roadmap` / `roadmap` | користувач і пароль PostgreSQL; без Docker — зазвичай `postgres` і пароль, заданий під час встановлення |
+| `POSTGRES_DB` | `roadmap` | назва бази; тести працюють з окремою `roadmap_test`, яка створюється сама |
+| `POSTGRES_HOST`, `POSTGRES_PORT` | `localhost`, `5432` | де працює PostgreSQL (у Docker хост перевизначається на `db`) |
+| `DB_HOST_PORT` | `5432` | порт БД на комп'ютері для Docker; якщо 5432 зайнятий — `5433` |
+| `ENVIRONMENT` | `local` | середовище: `local` або `test` |
+| `JWT_SECRET` | `change-me` | секрет для підпису токенів входу; згенерувати: `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
+| `JWT_EXPIRE_MINUTES` | `60` | скільки хвилин діє вхід |
+| `CONSENT_VERSION` | `1.0` | версія текстів згоди; після зміни водії приймають згоду повторно |
+| `MEDIA_DIR` | `media` | папка для фото й актів (відносно `backend/`) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` | порожньо, `1025`, `RoadMap <noreply@roadmap.local>` | пошта для email-сповіщень; порожній `SMTP_HOST` — листи лише в лог. Для демо — [Mailpit](https://mailpit.axllent.org/): `SMTP_HOST=localhost`, листи на http://localhost:8025 |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | з яких адрес фронтенд може звертатися до API |
+
+## CI (GitHub Actions)
+
+На кожен Pull Request і push у `main` запускаються дві перевірки (`.github/workflows/ci.yml`):
+
+| Job | Що перевіряє |
+|---|---|
+| **backend** | `ruff check .`, міграції відповідають моделям (`alembic upgrade head && alembic check`), `pytest` з PostGIS |
+| **frontend** | `npm ci`, `npm run lint`, `npm run build` (TypeScript + Vite), `npm test` |
+
+PR зливається в `main` лише з двома зеленими позначками.
+
 ## База даних
 
-PostgreSQL 16 + PostGIS. Схема створюється міграціями Alembic автоматично під час `docker compose up` (`alembic upgrade head`):
+PostgreSQL 16 + PostGIS. Схема створюється міграціями Alembic (`alembic upgrade head`; у Docker і в `2-run-backend.bat` — автоматично):
 
 | Міграція | Що робить |
 |---|---|
 | `0001` | вмикає PostGIS |
 | `0002` | таблиці за ER-моделлю (15 таблиць), обмеження CHECK/UNIQUE, геоіндекси, тригери незмінності журналів |
 | `0003` | довідники: ролі, типи проблем, служби, межа міста, правила маршрутизації, політики доступу (RBAC) |
+| `0004` | правила маршрутизації KAN-58 і дві районні зони служб |
+| `0005` | політики доступу для зміни статусу й історії статусів |
+| `0006` | заборона `TRUNCATE` для журналів |
+| `0007` | поле `needs_contractor` — спосіб усунення (KAN-122) |
 
 Підключитися до БД з комп'ютера (DBeaver, pgAdmin): `localhost:5432`, база/користувач/пароль — з `.env`.
 
@@ -129,28 +241,22 @@ PostgreSQL 16 + PostGIS. Схема створюється міграціями 
 
 - `POST /api/v1/auth/register` — реєстрація водія (обов'язкові згоди `terms` і `personal_data`).
 - `POST /api/v1/auth/login` — вхід, повертає JWT-токен (поле `username` — це email).
-- `GET /api/v1/auth/me` — поточний користувач.
+- `GET /api/v1/auth/me` — поточний користувач (з назвою служби чи підрядника).
 
-Створити демо-акаунти для кожної ролі (пароль `Demo12345`):
+Пароль усіх демо-акаунтів — `Demo12345`.
 
-```
-docker compose exec api python -m app.scripts.create_demo_users
-```
+| Email | Роль | Що показати |
+|---|---|---|
+| driver@roadmap.local | Водій | створити заявку, «Мої звернення», сповіщення, «Мої згоди» |
+| dispatcher@roadmap.local | Диспетчер комунальної служби Залізничного району (захід) | черга, прийняття, спосіб усунення, перенаправлення |
+| dispatcher2@roadmap.local | Диспетчер комунальної служби Шевченківського району (схід) | отримує перенаправлені заявки |
+| operator@roadmap.local | Оператор комунальної служби Залізничного району | черга служби |
+| police@roadmap.local | Дорожня поліція | ДТП і перешкоди (комунальна служба отримує копію) |
+| contractor@roadmap.local | Підрядник «ТОВ «Демо Шляхбуд»» | початок робіт, прогрес, фото «після», акт |
+| admin@roadmap.local | Адміністратор | усі заявки, «Очікує підрядника», призначення підрядника, журнал аудиту |
+| dg@roadmap.local | Data Governance | статистика згод, політики доступу, журнал аудиту |
 
-Без Docker — двічі клацнути `scripts\windows\4-create-demo-users.bat`.
-
-| Email | Роль |
-|---|---|
-| driver@roadmap.local | Водій |
-| dispatcher@roadmap.local | Диспетчер комунальної служби Залізничного району |
-| dispatcher2@roadmap.local | Диспетчер комунальної служби Шевченківського району |
-| operator@roadmap.local | Оператор комунальної служби Залізничного району |
-| police@roadmap.local | Дорожня поліція |
-| contractor@roadmap.local | Підрядник |
-| admin@roadmap.local | Адміністратор |
-| dg@roadmap.local | Data Governance |
-
-У Swagger (`/docs`) натисни **Authorize**, введи email у поле `username` і пароль — далі всі запити йдуть з токеном.
+У Swagger (`/docs`) натисни **Authorize**, введи email у поле `username` і пароль — далі всі запити йдуть з токеном. Фронтенд показує лише доступні кнопки (`GET /api/v1/auth/me/permissions`), але права однаково перевіряє сервер.
 
 ## Права доступу (RBAC)
 
@@ -276,6 +382,36 @@ await fetch(`${API_URL}/reports`, {
 **Поля за роллю** (табл. 11): водій не бачить внутрішніх полів служби; підрядник не бачить автора й коментаря (БП-5); поля, яких ролі не можна, у відповіді просто відсутні. Перегляд оригіналу фото адміністратором пишеться в журнал (`PHOTO_VIEWED`).
 
 
+## Дублікати й «Теж бачу» (KAN-63)
+
+Перед створенням заявки форма перевіряє, чи немає поруч такої самої відкритої заявки:
+
+- `GET /api/v1/reports/nearby?lat=…&lng=…&problem_type_id=…` (водій) — відкриті заявки того самого типу в радіусі 30 м;
+- `POST /api/v1/reports/{id}/confirm` (водій) — «Теж бачу»: підтвердити наявну заявку замість нової. Один водій — одне підтвердження (повтор — 409). Після 5 підтверджень пріоритет піднімається на рівень (БП-1).
+
+## Згоди водія (KAN-65)
+
+Обов'язкові згоди — `terms` і `personal_data` (під час реєстрації); необов'язкові — `media_sharing`, `contact`, `email_notifications` (п. 3.5 звіту). Сервер перевіряє чинну згоду перед кожною дією з персональними даними: без `media_sharing` служба отримує лише тип, точку й час.
+
+| Ендпоінт | Хто | Що робить |
+|---|---|---|
+| `GET /api/v1/consents/me` | водій | стан п'яти згод |
+| `PUT /api/v1/consents/me/{consent_type}` | водій | надати згоду |
+| `DELETE /api/v1/consents/me/{consent_type}` | водій | відкликати необов'язкову згоду (обов'язкову — 409) |
+| `GET /api/v1/consents/stats` | Data Governance | знеособлена статистика згод |
+
+## Підрядні роботи (KAN-62)
+
+| Ендпоінт | Хто | Що робить |
+|---|---|---|
+| `GET /api/v1/work-orders/pending` | адміністратор | «Очікує підрядника» — заявки, прийняті з `needs_contractor` |
+| `POST /api/v1/work-orders` | адміністратор | призначити підрядника, строк і обсяг робіт (`request_id`, `contractor_id`, `deadline`, `scope`) |
+| `GET /api/v1/admin/contractors` | адміністратор | активні підрядники для вибору (лише id і назва) |
+| `GET /api/v1/work-orders` | підрядник (свої), служба, адміністратор | об'єкти ремонту з прогресом і позначкою «прострочено» |
+| `POST /api/v1/work-orders/{id}/progress` | підрядник | прогрес у відсотках, коментар, фото «після», акт (PDF або фото); при 100 % з фото й актом статус стає «Виконана» |
+
+Підрядник не бачить автора заявки й коментаря водія (БП-5) і працює лише з призначеними йому об'єктами.
+
 ## Сповіщення про зміну статусу (KAN-61)
 
 Коли служба або підрядник змінює статус, модуль заявок публікує подію `StatusChanged` у внутрішню шину подій (`backend/app/core/events.py`). Модуль сповіщень підписаний на цю подію і:
@@ -302,9 +438,13 @@ await fetch(`${API_URL}/reports`, {
 | Подія | Коли пишеться |
 |---|---|
 | `LOGIN_SUCCESS`, `LOGIN_FAILED` | вхід |
-| `CONSENT_GRANTED` | водій надав згоду |
+| `CONSENT_GRANTED`, `CONSENT_REVOKED` | водій надав або відкликав згоду |
 | `REPORT_CREATED` | створено заявку (служба, пріоритет, правило маршрутизації) |
-| `STATUS_CHANGED` | змінено статус заявки (старий і новий статус) |
+| `REPORT_CONFIRMED`, `PRIORITY_RECALCULATED` | «Теж бачу» і підвищення пріоритету після 5 підтверджень |
+| `STATUS_CHANGED` | змінено статус заявки (старий і новий статус, спосіб усунення) |
+| `REPORT_REDIRECTED` | заявку передано іншій службі (стара й нова служба, коментар) |
+| `WORK_ASSIGNED`, `WORK_PROGRESS_UPDATED` | призначено підрядника; підрядник оновив прогрес |
+| `PHOTO_VIEWED` | адміністратор переглянув оригінал фото |
 | `ACCESS_DENIED` | відмова 403 (ендпоінт і причина) |
 | `AUDIT_VIEWED` | хтось переглянув журнал (з якими фільтрами) |
 
@@ -331,4 +471,4 @@ IP-адреса на сторінці не показується (мінімі�
 
 ## Як працюємо з Git
 
-Коротко: у `main` напряму не пишемо. Кожна задача робиться в окремій гілці, потім відкривається Pull Request, і після рев'ю він зливається в `main`. Детально описано в [CONTRIBUTING.md](CONTRIBUTING.md).
+Коротко: у `main` напряму не пишемо. Кожна задача робиться в окремій гілці від свіжого `main`, потім відкривається Pull Request. Після зелених перевірок CI (і схвалення, якщо призначено рев'юера) PR зливається в `main` через **Create a merge commit**, щоб в історії було видно всі коміти задачі. Детально описано в [CONTRIBUTING.md](CONTRIBUTING.md).
