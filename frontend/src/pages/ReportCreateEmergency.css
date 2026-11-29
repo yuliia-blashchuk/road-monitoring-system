@@ -1,0 +1,143 @@
+/* KAN-124: питання про постраждалих і екстрені контакти */
+
+.rm-report-accident-section {
+  min-width: 0;
+  margin: 19px 0 0;
+  padding: 20px;
+  border: 1px solid #d5e7f4;
+  border-radius: 12px;
+  background: #f7fbff;
+}
+
+.rm-report-accident-question {
+  padding: 0;
+  color: #305575;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rm-report-accident-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 5px;
+}
+
+.rm-report-accident-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 110px;
+  padding: 11px 16px;
+  border: 1px solid #d5e7f4;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #305575;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.rm-report-accident-choice.is-selected {
+  border-color: #62b7e7;
+  background: #e8f5ff;
+}
+
+.rm-report-accident-choice:focus-within {
+  outline: 3px solid rgba(98, 183, 231, 0.35);
+  outline-offset: 2px;
+}
+
+.rm-report-accident-choice input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #329bd5;
+}
+
+.rm-report-emergency {
+  margin-top: 17px;
+  padding: 18px;
+  border: 1px solid #f2d7aa;
+  border-radius: 12px;
+  background: #fff9ed;
+  color: #654a26;
+}
+
+.rm-report-emergency > strong {
+  color: #75481d;
+  font-size: 14px;
+}
+
+.rm-report-emergency > p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rm-report-emergency-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.rm-report-emergency-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 11px 16px;
+  border: 1px solid #d8a15c;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #935821;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.rm-report-emergency-button:hover {
+  border-color: #be7c32;
+  background: #fff1d8;
+}
+
+.rm-report-emergency-button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.rm-report-emergency .rm-report-emergency-note {
+  margin-top: 15px;
+  color: #895c35;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .rm-report-accident-section {
+    padding: 15px;
+  }
+
+  .rm-report-accident-choices {
+    flex-direction: column;
+  }
+
+  .rm-report-accident-choice {
+    width: 100%;
+  }
+
+  .rm-report-emergency {
+    padding: 14px;
+  }
+
+  .rm-report-emergency-actions {
+    flex-direction: column;
+  }
+
+  .rm-report-emergency-button {
+    width: 100%;
+  }
+}
