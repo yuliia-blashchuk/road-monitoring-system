@@ -980,8 +980,15 @@ function App() {
             element={<PrivacyPolicyPage />}
           />
           <Route
-            path="/report/new"
-            element={<ReportCreatePage />}
+             path="/report/new"
+             element={
+         <ProtectedPage
+             allowedRoles={['driver']}
+              title="Повідомити про проблему"
+         >
+              <ReportCreatePage />
+            </ProtectedPage>
+          }
           />
           <Route
             path="/reports/:id"
