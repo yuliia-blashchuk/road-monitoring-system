@@ -204,11 +204,7 @@ async def test_points_near_district_border(
     assert response.json()["service"] == expected
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Дефект KAN-73-D1: точка рівно на межі районів не входить у жодну зону "
-    "(ST_Contains не враховує межу), тому заявка лишається без служби",
-)
+
 async def test_point_on_district_border(client: AsyncClient, db: AsyncSession) -> None:
     """TC-API-03: заявка рівно на межі районів має отримати службу одного з районів."""
     response = await create_report(client, db, "pothole", {"latitude": 49.84, "longitude": 24.03})
