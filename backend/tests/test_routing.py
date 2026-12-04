@@ -89,3 +89,26 @@ async def test_inactive_service_ignored(db: AsyncSession) -> None:
         assert result.copy_service is None  # у районі немає активної комунальної служби
     finally:
         await db.rollback()
+
+
+
+BORDER_POINT = (49.84, 24.03)  # точно на межі Залізничного і Шевченківського районів (KAN-132)
+
+
+async def test_point_on_district_border_gets_service(db: AsyncSession) -> None:
+    """KAN-132: точка на спільній межі зон теж належить зоні (ST_Covers, а не ST_Contains).
+
+    Обидві районні служби покривають точку; обирається та, чиє правило створене першим
+    (Залізничний район), тож результат завжди однаковий.
+    """
+    result = await route(db, await type_id(db, "pothole"), *BORDER_POINT)
+    assert result.service is not None
+    assert result.service.name == WEST
+
+
+async def test_accident_on_district_border_gets_district_copy(db: AsyncSession) -> None:
+    """KAN-132: копію ДТП на межі районів отримує комунальна служба, а не ніхто."""
+    result = await route(db, await type_id(db, "accident"), *BORDER_POINT)
+    assert result.service.name == POLICE
+    assert result.copy_service is not None
+    assert result.copy_service.name == WEST
