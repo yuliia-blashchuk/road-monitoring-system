@@ -20,11 +20,9 @@ async def problem_type_by_code(session: AsyncSession, code: str) -> ProblemType 
 
 
 async def point_in_city(session: AsyncSession, latitude: float, longitude: float) -> bool:
-    """DQ-03, виняток E2: точка лежить у межах міста (ST_Contains)."""
+    """DQ-03, виняток E2: точка лежить у межах міста; точка на самій межі теж (ST_Covers)."""
     pt = func.ST_SetSRID(func.ST_MakePoint(longitude, latitude), 4326)
-    return bool(
-        await session.scalar(select(exists().where(func.ST_Contains(CityBoundary.geom, pt))))
-    )
+    return bool(await session.scalar(select(exists().where(func.ST_Covers(CityBoundary.geom, pt)))))
 
 
 async def add_problem_type(session: AsyncSession, item: ProblemType) -> ProblemType:

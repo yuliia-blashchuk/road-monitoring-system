@@ -13,8 +13,12 @@ def _point(latitude: float, longitude: float):
 
 
 def _covers(latitude: float, longitude: float):
-    """Служба без зони обслуговує все місто, інакше точка має лежати в її зоні."""
-    return or_(Service.zone.is_(None), func.ST_Contains(Service.zone, _point(latitude, longitude)))
+    """Служба без зони обслуговує все місто, інакше точка має лежати в її зоні.
+
+    ST_Covers, а не ST_Contains: точка на межі зони теж належить зоні. Інакше заявка
+    точно на межі двох районів не потрапляла б до жодної служби (KAN-132).
+    """
+    return or_(Service.zone.is_(None), func.ST_Covers(Service.zone, _point(latitude, longitude)))
 
 
 async def matching_rules(
@@ -57,6 +61,7 @@ async def service_in_zone(
             case((Service.id == prefer_id, 0), else_=1),
             Service.zone.is_(None),
             func.ST_Area(Service.zone),
+            Service.id,
         )
         .limit(1)
     )
