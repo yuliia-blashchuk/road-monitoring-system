@@ -28,6 +28,7 @@
   align-items: center;
   gap: 10px;
   min-width: 110px;
+  min-height: 48px;
   padding: 11px 16px;
   border: 1px solid #d5e7f4;
   border-radius: 10px;
@@ -51,8 +52,8 @@
 
 .rm-report-accident-choice input {
   margin: 0;
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   accent-color: #329bd5;
 }
 
@@ -88,7 +89,7 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 11px 16px;
   border: 1px solid #d8a15c;
   border-radius: 10px;
