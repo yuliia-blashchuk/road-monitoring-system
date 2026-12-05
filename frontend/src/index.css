@@ -20,3 +20,11 @@ input,
 textarea {
   font: inherit;
 }
+
+/* QR-08: цільова область не менше 48×48 px, зокрема кнопки зуму карти (за замовчуванням 30×30) */
+html .leaflet-container .leaflet-bar a {
+  width: 48px;
+  height: 48px;
+  line-height: 48px;
+  font-size: 22px;
+}
