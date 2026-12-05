@@ -1,0 +1,44 @@
+/* Перемикач теми */
+.rm-theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #cfe4f3;
+  border-radius: 12px;
+  background: #edf8ff;
+  color: #2a7fb4;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rm-theme-toggle:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+/*
+  Темна тема (QR-09). Інтерфейс написано зі світлою палітрою, тож тема будується
+  інверсією кольорів усієї сторінки з поверненням «справжнього» вигляду для фото,
+  значків на карті й попереджень. Картографічні плитки при цьому темніють, що
+  зручно вночі. Кольорові підписи (hue-rotate) лишаються в своїх відтінках.
+*/
+html[data-theme='dark'] {
+  color-scheme: dark;
+  background: #0f1722;
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+html[data-theme='dark'] img:not(.leaflet-tile),
+html[data-theme='dark'] video,
+html[data-theme='dark'] .rm-report-preview img,
+html[data-theme='dark'] .leaflet-marker-icon,
+html[data-theme='dark'] .leaflet-marker-shadow,
+html[data-theme='dark'] .marker-cluster,
+html[data-theme='dark'] .rm-report-pin,
+html[data-theme='dark'] .rm-report-emergency-button {
+  filter: invert(1) hue-rotate(180deg);
+}

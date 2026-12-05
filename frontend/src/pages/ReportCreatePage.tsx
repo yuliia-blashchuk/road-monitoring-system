@@ -160,6 +160,24 @@ function ReportCreatePage() {
     setConfirmMessage('')
   }
 
+  // UC-01, крок 2: місце пропонується автоматично при відкритті форми, тож водієві
+  // лишається два дотики: тип проблеми й «Надіслати» (QR-08, не більше 3 дотиків).
+  useEffect(() => {
+    if (!isLoggedIn || !navigator.geolocation) return
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setPoint((current) =>
+          current ?? { lat: position.coords.latitude, lng: position.coords.longitude }
+        )
+        setLocationMessage('Місце визначено автоматично. За потреби перемістіть точку на карті.')
+      },
+      () => {
+        setLocationMessage('Не вдалося визначити місце автоматично. Позначте його на карті.')
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    )
+  }, [isLoggedIn])
+
   function detectLocation() {
     setLocationMessage('')
 
@@ -431,32 +449,34 @@ function ReportCreatePage() {
             </div>
           </div>
 
-          <label
-            className="rm-report-label"
-            htmlFor="rm-report-type"
-          >
+          <p className="rm-report-label" id="rm-report-type-label">
             Тип дорожньої проблеми *
-          </label>
+          </p>
 
-          <select
-            id="rm-report-type"
-            className="rm-report-control"
-            value={problemType}
-            onChange={(event) => {
-              setProblemType(event.target.value)
-              setHasInjured('')
-              setConfirmMessage('')
-            }}
-            required
+          <div
+            className="rm-report-type-grid"
+            role="radiogroup"
+            aria-labelledby="rm-report-type-label"
           >
-            <option value="">Оберіть тип проблеми</option>
-
             {problemTypes.map((type) => (
-              <option key={type.code} value={type.code}>
+              <button
+                key={type.code}
+                type="button"
+                role="radio"
+                aria-checked={problemType === type.code}
+                className={`rm-report-type-button${
+                  problemType === type.code ? ' is-selected' : ''
+                }`}
+                onClick={() => {
+                  setProblemType(type.code)
+                  setHasInjured('')
+                  setConfirmMessage('')
+                }}
+              >
                 {type.name}
-              </option>
+              </button>
             ))}
-          </select>
+          </div>
 
           {problemType === 'accident' && (
             <fieldset className="rm-report-accident-section">

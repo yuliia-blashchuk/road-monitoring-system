@@ -1,4 +1,3 @@
-
 import {
   useState,
   type FormEvent,
@@ -12,6 +11,7 @@ import {
   useNavigate,
 } from 'react-router'
 import NotificationBell from './NotificationBell'
+import ThemeToggle from '../theme/ThemeToggle'
 import SiteFooter from './SiteFooter'
 
 type AppLayoutProps = {
@@ -264,6 +264,8 @@ function AppLayout({ children }: AppLayoutProps) {
           </form>
 
           <div className="rm-top-actions">
+            <ThemeToggle />
+
             <NotificationBell>
               <MenuIcon
                 name="bell"

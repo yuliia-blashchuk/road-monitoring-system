@@ -52,6 +52,13 @@ export const BROWSER_STORAGE: BrowserStorageItem[] = [
     lifetime:
       'Доки ви не зміните вибір, не очистите дані браузера або не зміниться версія політики',
   },
+  {
+    name: 'roadmap_theme',
+    storage: 'localStorage',
+    category: 'necessary',
+    purpose: 'Ваш вибір теми оформлення: світла або темна.',
+    lifetime: 'Доки ви не зміните тему або не очистите дані браузера',
+  },
 ]
 
 export type OptionalScript = {
