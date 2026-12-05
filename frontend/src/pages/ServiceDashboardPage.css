@@ -115,6 +115,25 @@
   line-height: 1.5;
 }
 
+/* KAN-138: перехід до заявок, що чекають підтвердження */
+.rm-service-stat-link {
+  align-self: flex-start;
+  padding: 5px 10px;
+  border: 1px solid #cde5f6;
+  border-radius: 999px;
+  background: #eef7fd;
+  color: #1f78b4;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rm-service-stat-link:hover,
+.rm-service-stat-link:focus-visible {
+  background: #ddeffb;
+}
+
 /* Основні картки */
 
 .rm-service-card {
