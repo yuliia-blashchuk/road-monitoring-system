@@ -360,6 +360,8 @@ function ServiceDashboardPage() {
   const openReports = reports.filter((report) => !['resolved', 'rejected'].includes(report.status))
   const total = openReports.length
   const newCount = openReports.filter((report) => report.status === 'new').length
+  // «Виконана»: підрядник здав роботи, служба має перевірити фото й акт (UC-04, крок 5).
+  const doneCount = openReports.filter((report) => report.status === 'done').length
   const activeCount = openReports.filter((report) =>
     ['accepted', 'in_progress', 'done'].includes(report.status),
   ).length
@@ -429,6 +431,15 @@ function ServiceDashboardPage() {
           <span>В опрацюванні</span>
           <strong>{activeCount}</strong>
           <small>Прийняті, в роботі, виконані</small>
+          {doneCount > 0 && (
+            <button
+              type="button"
+              className="rm-service-stat-link"
+              onClick={() => setStatusFilter('done')}
+            >
+              Очікують підтвердження: {doneCount}
+            </button>
+          )}
         </div>
 
         <div className="rm-service-stat">
@@ -768,7 +779,11 @@ function ServiceDashboardPage() {
                   maxLength={300}
                   value={comment}
                   onChange={(event) => setComment(event.target.value)}
-                  placeholder="Наприклад: бригада виїде протягом 3 днів"
+                  placeholder={
+                    selectedReport.status === 'done'
+                      ? 'Наприклад: роботи перевірено, дякуємо за звернення'
+                      : 'Наприклад: бригада виїде протягом 3 днів'
+                  }
                 />
                {nextStatuses.includes('accepted') && (
                   <fieldset style={{ border: 0, padding: 0, margin: '0 0 13px' }}>
@@ -823,7 +838,9 @@ function ServiceDashboardPage() {
                       ? 'Для підтвердження усунення потрібні завершення робіт і фото «після»'
                       : undefined}
                   >
-                    {actionLabels[status]}
+                    {status === 'resolved' && selectedReport.status === 'done'
+                      ? 'Підтвердити виконання й закрити'
+                      : actionLabels[status]}
                   </button>
                 ))}
 
