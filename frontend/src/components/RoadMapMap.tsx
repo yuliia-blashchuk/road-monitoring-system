@@ -9,6 +9,7 @@ import {
   type RoadEventType,
   type RoadEventStatus,
 } from '../data/mapEvents'
+import { confirmReport } from '../services/roadmapApi'
 import { useRoadEvents } from '../services/useRoadEvents'
 
 import 'leaflet/dist/leaflet.css'
@@ -153,9 +154,65 @@ function createEventIcon(event: RoadEvent) {
 }
 
 // Основний компонент карти
-function RoadMapMap() {
+// Хто дивиться на карту: від цього залежать кнопки у вікні позначки.
+// driver - лише «Теж бачу» і нова заявка; admin - картка заявки
+// й адмін-панель; staff (служба, підрядник) і guest (без входу) - картка заявки.
+export type MapMode = 'guest' | 'driver' | 'staff' | 'admin'
+
+// Стиль кнопок у вікні позначки
+const popupButton: CSSProperties = {
+  display: 'inline-block',
+  marginTop: '8px',
+  marginRight: '6px',
+  padding: '9px 14px',
+  border: 'none',
+  borderRadius: '8px',
+  backgroundColor: '#2589c4',
+  color: '#ffffff',
+  fontSize: '12px',
+  fontWeight: 600,
+  textDecoration: 'none',
+  cursor: 'pointer',
+}
+
+const popupSecondaryButton: CSSProperties = {
+  ...popupButton,
+  backgroundColor: '#eef7fd',
+  color: '#1f6fa3',
+  border: '1px solid #b9dcf2',
+}
+
+function RoadMapMap({
+  mode = 'guest',
+  height = 450,
+}: {
+  mode?: MapMode
+  height?: number
+}) {
   // Заявки з бекенду (GET /reports) замість демо-даних
   const { events: mapEvents } = useRoadEvents()
+
+  // Результат «Теж бачу» для кожної заявки: текст під кнопкою
+  const [confirmMessages, setConfirmMessages] = useState<Record<number, string>>({})
+  const [confirmingId, setConfirmingId] = useState<number | null>(null)
+
+  // «Теж бачу» (POST /reports/{id}/confirm): водій підтверджує, що проблема досі є
+  function handleConfirm(id: number) {
+    setConfirmingId(id)
+    confirmReport(id)
+      .then((result) => {
+        setConfirmMessages((previous) => ({
+          ...previous,
+          [id]:
+            `Дякуємо! Підтверджень: ${result.confirmations_count}.` +
+            (result.priority_raised ? ' Пріоритет заявки підвищено.' : ''),
+        }))
+      })
+      .catch((reason: Error) => {
+        setConfirmMessages((previous) => ({ ...previous, [id]: reason.message }))
+      })
+      .finally(() => setConfirmingId(null))
+  }
 
   // Фільтр за типом дорожньої події
   const [selectedType, setSelectedType] =
@@ -477,7 +534,7 @@ function RoadMapMap() {
         zoom={13}
         scrollWheelZoom={true}
         style={{
-          height: '450px',
+          height: `${height}px`,
           width: '100%',
           borderRadius: '12px',
         }}
@@ -527,22 +584,43 @@ function RoadMapMap() {
                     ).toLocaleDateString('uk-UA')}
                   </p>
 
-                  <Link
-                    to={`/reports/${event.id}`}
-                    style={{
-                      display: 'inline-block',
-                      marginTop: '8px',
-                      padding: '9px 14px',
-                      borderRadius: '8px',
-                      backgroundColor: '#2589c4',
-                      color: '#ffffff',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                    }}
-                  >
-                    Переглянути заявку →
-                  </Link>
+                  {/* Водій: лише підтвердити проблему або повідомити про нову */}
+                  {mode === 'driver' && (
+                    <>
+                      <button
+                        type="button"
+                        style={popupButton}
+                        disabled={confirmingId === event.id}
+                        onClick={() => handleConfirm(event.id)}
+                        title="Проблема досі є на цьому місці"
+                      >
+                        {confirmingId === event.id ? 'Надсилання…' : 'Теж бачу'}
+                      </button>
+
+                      <Link to="/report/new" style={popupSecondaryButton}>
+                        Повідомити про проблему
+                      </Link>
+
+                      {confirmMessages[event.id] && (
+                        <p role="status" style={{ marginTop: '8px' }}>
+                          {confirmMessages[event.id]}
+                        </p>
+                      )}
+                    </>
+                  )}
+
+                  {/* Усі, крім водія: картка заявки, як і раніше */}
+                  {mode !== 'driver' && (
+                    <Link to={`/reports/${event.id}`} style={popupButton}>
+                      Переглянути заявку →
+                    </Link>
+                  )}
+
+                  {mode === 'admin' && (
+                    <Link to="/admin" style={popupSecondaryButton}>
+                      Адмін-панель
+                    </Link>
+                  )}
                 </div>
               </Popup>
             </Marker>
