@@ -13,7 +13,7 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router'
-import RoadMapMap from './components/RoadMapMap'
+import RoadMapMap, { type MapMode } from './components/RoadMapMap'
 import ReportCreatePage from './pages/ReportCreatePage'
 import OverviewPage from './pages/OverviewPage'
 
@@ -29,6 +29,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
 import AuditLogPage from './pages/AuditLogPage'
 import { type RoadEventStatus } from './data/mapEvents'
 import { useRoadEvents } from './services/useRoadEvents'
+import { getProfile, getToken } from './services/roadmapApi'
 import AppLayout from './components/AppLayout'
 import CookieBanner from './components/CookieBanner'
 import {
@@ -108,6 +109,31 @@ function MapPage() {
   // Заявки з бази (GET /reports): лише незакриті - усунені й відхилені
   // з карти прибираються (БП-4)
   const { events: mapEvents, loading, error } = useRoadEvents()
+  // Роль користувача (GET /auth/me): від неї залежить, що можна робити на карті.
+  // Водій - «Теж бачу» і нова заявка; адміністратор - картка заявки й адмін-панель;
+  // інші працівники - картка заявки; без входу - лише перегляд.
+  const hasToken = Boolean(getToken())
+  const [role, setRole] = useState<string | null>(hasToken ? null : 'guest')
+  useEffect(() => {
+    if (!hasToken) return
+    let cancelled = false
+    getProfile()
+      .then((profile) => {
+        if (!cancelled) setRole(profile.role)
+      })
+      .catch(() => {
+        if (!cancelled) setRole('guest')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [hasToken])
+  const mapMode: MapMode | null =
+    role === null
+      ? null
+      : role === 'guest' || role === 'driver' || role === 'admin'
+        ? role
+        : 'staff'
   // Статистика
   const total = mapEvents.length
   const newCount = mapEvents.filter(
@@ -187,14 +213,36 @@ function MapPage() {
             за їх вирішенням у своєму місті.
           </p>
         </div>
-        <Link
-          className="rm-hero-button"
-          to="/report/new"
-          title="Відкрити форму створення заявки"
-        >
-          <span aria-hidden="true">＋</span>
-          Повідомити про проблему
-        </Link>
+        {/* Водій (і гість) повідомляє про проблему; адміністратор керує заявками */}
+        {mapMode === 'admin' ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <Link
+              className="rm-hero-button"
+              to="/admin"
+              title="Призначення підрядника, довідники, політики доступу"
+            >
+              Адмін-панель
+            </Link>
+            <Link
+              className="rm-hero-button"
+              to="/audit"
+              title="Журнал дій користувачів"
+            >
+              Журнал аудиту
+            </Link>
+          </div>
+        ) : (
+          (mapMode === 'driver' || mapMode === 'guest') && (
+            <Link
+              className="rm-hero-button"
+              to="/report/new"
+              title="Відкрити форму створення заявки"
+            >
+              <span aria-hidden="true">＋</span>
+              Повідомити про проблему
+            </Link>
+          )
+        )}
         {/* Декоративний силует міста */}
         <svg
           className="rm-skyline"
@@ -293,7 +341,7 @@ function MapPage() {
             </p>
           )}
           {/* Карта KAN-53, тепер із заявками з бекенду */}
-          <RoadMapMap />
+          {mapMode && <RoadMapMap key={mapMode} mode={mapMode} />}
         </section>
         <div className="rm-side-panels">
           {/* Кругова діаграма */}
