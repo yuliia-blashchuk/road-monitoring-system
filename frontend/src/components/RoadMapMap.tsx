@@ -10,7 +10,6 @@ import {
   type RoadEventStatus,
 } from '../data/mapEvents'
 import { confirmReport } from '../services/roadmapApi'
-import { useRoadEvents } from '../services/useRoadEvents'
 
 import 'leaflet/dist/leaflet.css'
 import 'react-leaflet-cluster/dist/assets/MarkerCluster.css'
@@ -183,14 +182,15 @@ const popupSecondaryButton: CSSProperties = {
 }
 
 function RoadMapMap({
+  events: mapEvents,
   mode = 'guest',
   height = 450,
 }: {
+  events: RoadEvent[]
   mode?: MapMode
   height?: number
 }) {
-  // Заявки з бекенду (GET /reports) замість демо-даних
-  const { events: mapEvents } = useRoadEvents()
+  // KAN-85: карта отримує той самий список заявок, що й статистика MapPage.
 
   // Результат «Теж бачу» для кожної заявки: текст під кнопкою
   const [confirmMessages, setConfirmMessages] = useState<Record<number, string>>({})

@@ -113,8 +113,8 @@ function NotificationsPage() {
       </div>
 
       <section className="rm-service-card">
-        <div className="rm-service-section-heading">
-          <div>
+        <div className="rm-service-section-heading" style={{ flexWrap: 'wrap' }}>
+          <div style={{ minWidth: 0, flex: '1 1 280px' }}>
             <h2>Сповіщення</h2>
             <p>
               Коли служба змінює статус вашої заявки, тут з'являється
@@ -125,6 +125,7 @@ function NotificationsPage() {
           <button
             type="button"
             className="rm-service-primary"
+            style={{ minHeight: 48, maxWidth: '100%', whiteSpace: 'normal' }}
             onClick={markAll}
             disabled={unread === 0}
           >
@@ -170,6 +171,7 @@ function NotificationsPage() {
               margin: 0,
               padding: 0,
               display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr)',
               gap: 10,
             }}
           >
@@ -178,8 +180,11 @@ function NotificationsPage() {
                 key={item.id}
                 style={{
                   display: 'flex',
+                  // KAN-85 (UI-D6): на вузькому екрані дії переходять під текст.
+                  flexWrap: 'wrap',
                   gap: 14,
                   alignItems: 'flex-start',
+                  minWidth: 0,
                   padding: '14px 16px',
                   border: '1px solid #d9ecf9',
                   borderLeft: item.is_read
@@ -189,7 +194,7 @@ function NotificationsPage() {
                   background: item.is_read ? '#fff' : '#f3faff',
                 }}
               >
-                <div style={{ flex: 1 }}>
+                <div style={{ flex: '1 1 280px', minWidth: 0, overflowWrap: 'anywhere' }}>
                   <p
                     style={{
                       margin: 0,
@@ -205,11 +210,20 @@ function NotificationsPage() {
                   </small>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: 8,
+                    minWidth: 0,
+                    maxWidth: '100%',
+                  }}
+                >
                   {item.request_id && (
                     <button
                       type="button"
                       className="rm-service-row-link"
+                      style={{ minHeight: 48, minWidth: 48, maxWidth: '100%', whiteSpace: 'normal' }}
                       onClick={() => openReport(item)}
                     >
                       Відкрити заявку →
@@ -220,6 +234,7 @@ function NotificationsPage() {
                     <button
                       type="button"
                       className="rm-service-reset"
+                      style={{ minHeight: 48, minWidth: 48, maxWidth: '100%', whiteSpace: 'normal' }}
                       onClick={() => markRead(item)}
                     >
                       Прочитано

@@ -1148,3 +1148,96 @@
     font-size: 23px;
   }
 }
+
+/* KAN-85 — виправлення UI-D1 та UI-D3 */
+
+.rm-nav-link,
+.rm-top-icon,
+.rm-avatar,
+.rm-hero-button,
+.rm-search button {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.rm-search {
+  min-height: 50px;
+}
+
+@media (max-width: 620px) {
+  .rm-shell > * {
+    min-width: 0;
+  }
+
+  .rm-sidebar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rm-sidebar-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding: 0 12px 12px;
+  }
+
+  .rm-nav-link {
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    min-width: 0;
+    min-height: 48px;
+  }
+
+  .rm-nav-link span {
+    min-width: 0;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rm-topbar {
+    height: auto;
+    min-height: 65px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
+
+  .rm-search {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+
+  .rm-search input {
+    min-width: 0;
+    width: 100%;
+    font-size: 14px;
+  }
+
+  .rm-top-actions {
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .rm-page-title p,
+  .rm-stat-card div span,
+  .rm-status-legend > div {
+    font-size: 12px;
+  }
+
+  .rm-hero-copy {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+  }
+
+  .rm-stat-card > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rm-status-legend > div {
+    white-space: normal;
+  }
+}
