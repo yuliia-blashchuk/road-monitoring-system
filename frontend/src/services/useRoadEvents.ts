@@ -4,6 +4,23 @@ import { useEffect, useState } from 'react'
 import type { RoadEvent } from '../data/mapEvents'
 import { getMapReports, toRoadEvent } from './roadmapApi'
 
+// KAN-85 (UI-D7): повторний запуск ефекту в React StrictMode
+// використовує вже розпочатий запит. Після завершення кеш очищується,
+// щоб при наступному відкритті сторінки завантажувалися актуальні дані.
+let pendingRequest: Promise<RoadEvent[]> | null = null
+
+function loadRoadEvents(): Promise<RoadEvent[]> {
+  if (!pendingRequest) {
+    pendingRequest = getMapReports({ limit: 1000 })
+      .then((reports) => reports.map(toRoadEvent))
+      .finally(() => {
+        pendingRequest = null
+      })
+  }
+
+  return pendingRequest
+}
+
 export function useRoadEvents(): {
   events: RoadEvent[]
   loading: boolean
@@ -15,9 +32,9 @@ export function useRoadEvents(): {
 
   useEffect(() => {
     let cancelled = false
-    getMapReports({ limit: 1000 })
+    loadRoadEvents()
       .then((reports) => {
-        if (!cancelled) setEvents(reports.map(toRoadEvent))
+        if (!cancelled) setEvents(reports)
       })
       .catch((reason: Error) => {
         if (!cancelled) setError(reason.message)

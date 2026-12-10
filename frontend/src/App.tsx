@@ -341,7 +341,7 @@ function MapPage() {
             </p>
           )}
           {/* Карта KAN-53, тепер із заявками з бекенду */}
-          {mapMode && <RoadMapMap key={mapMode} mode={mapMode} />}
+          {mapMode && <RoadMapMap key={mapMode} mode={mapMode} events={mapEvents} />}
         </section>
         <div className="rm-side-panels">
           {/* Кругова діаграма */}
@@ -904,12 +904,10 @@ function RegisterPage() {
 // Захист сторінок за ролями користувачів
 type ProtectedPageProps = {
   allowedRoles: string[]
-  title: string
   children: ReactNode
 }
 function ProtectedPage({
   allowedRoles,
-  title,
   children,
 }: ProtectedPageProps) {
   const navigate = useNavigate()
@@ -972,21 +970,6 @@ function ProtectedPage({
   }
   return (
     <section className="roadmap-role-page">
-      <div className="roadmap-role-header">
-        <div>
-          <h2>{title}</h2>
-          <p>
-            Ви увійшли як {user.full_name} ({user.role}).
-          </p>
-        </div>
-        <button
-          type="button"
-          className="roadmap-logout"
-          onClick={logout}
-        >
-          Вийти
-        </button>
-      </div>
       {children}
     </section>
   )
@@ -1032,7 +1015,6 @@ function App() {
              element={
          <ProtectedPage
              allowedRoles={['driver']}
-              title="Повідомити про проблему"
          >
               <ReportCreatePage />
             </ProtectedPage>
@@ -1047,7 +1029,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={ALL_ROLES}
-                title="Сповіщення"
               >
                 <NotificationsPage />
                               </ProtectedPage>
@@ -1058,7 +1039,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={ALL_ROLES}
-                title="Профіль"
               >
                 <ProfilePage />
               </ProtectedPage>
@@ -1069,7 +1049,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={['driver']}
-                title="Мої звернення"
               >
                 <MyReportsPage />
               </ProtectedPage>
@@ -1080,7 +1059,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={['operator', 'dispatcher']}
-                title="Кабінет дорожньої служби"
               >
                 <ServiceDashboardPage />
               </ProtectedPage>
@@ -1102,7 +1080,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={['contractor']}
-                title="Кабінет підрядника"
               >
                 <ContractorDashboardPage />
               </ProtectedPage>
@@ -1122,7 +1099,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={['admin']}
-                title="Панель адміністратора"
               >
                 <AdminDashboardPage />
               </ProtectedPage>
@@ -1133,7 +1109,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={['data_governance']}
-                title="Data Governance"
               >
                 <GovernancePage />
               </ProtectedPage>
@@ -1145,7 +1120,6 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={['admin', 'data_governance']}
-                title="Журнал аудиту"
               >
                 <AuditLogPage />
               </ProtectedPage>
