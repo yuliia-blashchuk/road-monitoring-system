@@ -905,10 +905,12 @@ function RegisterPage() {
 type ProtectedPageProps = {
   allowedRoles: string[]
   children: ReactNode
+  showLogout?: boolean
 }
 function ProtectedPage({
   allowedRoles,
   children,
+  showLogout = false,
 }: ProtectedPageProps) {
   const navigate = useNavigate()
   const [user, setUser] = useState<UserProfile | null>(null)
@@ -970,6 +972,17 @@ function ProtectedPage({
   }
   return (
     <section className="roadmap-role-page">
+      {showLogout && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+          <button
+            className="roadmap-logout"
+            type="button"
+            onClick={logout}
+          >
+            Вийти
+          </button>
+        </div>
+      )}
       {children}
     </section>
   )
@@ -1039,6 +1052,7 @@ function App() {
             element={
               <ProtectedPage
                 allowedRoles={ALL_ROLES}
+                showLogout
               >
                 <ProfilePage />
               </ProtectedPage>
